@@ -4,21 +4,21 @@ Pool of 12 random plans run with the start parameters; one-shot identification f
 
 | runs | ripple 1st harmonic | Coulomb friction | viscous friction | rotor inertia | held-out path deviation |
 |---|---|---|---|---|---|
-| 1 | 18.6 [10.0-37.9] | 19.7 [15.1-27.3] | 44.0 [31.1-112.3] | 50.0 [39.2-64.1] | 0.51 [0.38-0.70] |
-| 2 | 23.7 [15.6-28.7] | 21.5 [14.9-26.0] | 51.9 [36.4-96.4] | 41.9 [36.2-50.4] | 0.38 [0.31-0.48] |
-| 4 | 21.2 [15.8-25.7] | 18.8 [16.7-20.9] | 40.7 [40.5-56.4] | 38.0 [22.5-42.1] | 0.33 [0.30-0.37] |
-| 8 | 17.1 [14.6-17.6] | 16.9 [16.5-18.0] | 39.7 [37.4-47.1] | 32.1 [24.6-43.6] | 0.31 [0.29-0.32] |
-| 12 | 18.4 [18.4-18.4] | 17.5 [17.5-17.5] | 41.4 [41.4-41.4] | 26.6 [26.6-26.6] | 0.31 [0.31-0.31] |
+| 1 | 20.1 [10.6-42.4] | 22.5 [19.9-29.2] | 48.4 [34.6-118.0] | 48.4 [44.6-99.2] | 0.65 [0.52-1.34] |
+| 2 | 26.5 [16.7-30.2] | 21.4 [14.0-28.2] | 50.9 [33.1-100.2] | 47.1 [38.7-60.3] | 0.50 [0.46-0.56] |
+| 4 | 23.0 [16.8-28.2] | 19.7 [16.1-21.6] | 38.7 [38.1-52.4] | 37.7 [23.2-49.3] | 0.47 [0.43-0.52] |
+| 8 | 18.3 [15.4-18.8] | 16.7 [16.5-18.0] | 38.5 [36.9-45.4] | 32.5 [23.9-48.1] | 0.45 [0.43-0.46] |
+| 12 | 19.6 [19.6-19.6] | 17.1 [17.1-17.1] | 40.3 [40.3-40.3] | 28.0 [28.0-28.0] | 0.45 [0.45-0.45] |
 
 3 rounds (identify, run the same plans again, identify again), first n plans:
 
 | runs | ripple 1st harmonic | Coulomb friction | viscous friction | rotor inertia | held-out path deviation |
 |---|---|---|---|---|---|
-| 1 | 9.2 | 20.5 | 74.8 | 27.6 | 0.43 |
-| 2 | 4.5 | 16.4 | 37.3 | 15.6 | 0.34 |
-| 4 | 3.7 | 16.5 | 45.7 | 16.3 | 0.29 |
-| 8 | 2.6 | 14.6 | 39.8 | 15.7 | 0.26 |
+| 1 | 10.8 | 24.4 | 82.1 | 45.9 | 0.54 |
+| 2 | 4.7 | 18.5 | 35.1 | 15.5 | 0.52 |
+| 4 | 4.2 | 18.1 | 44.1 | 16.9 | 0.46 |
+| 8 | 2.8 | 15.4 | 38.4 | 15.2 | 0.43 |
 
 Parameter errors in % of the true value, held-out path deviation in mm.
-Held-out path deviation with the start parameters: 0.89 mm; with the true feed-forward and the same gains: 0.24 mm.
+Held-out path deviation with the start parameters: 0.95 mm; with the true feed-forward and the same gains: 0.29 mm.
 `learning_windows_example.csv`: the 207 scored windows of the pool, one row each (conditions and outcomes), the table a data-driven model learns from.

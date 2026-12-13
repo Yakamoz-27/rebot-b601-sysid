@@ -44,9 +44,25 @@ def read_traj(path):
                 v=col("v") if "v1" in keys else None, a=col("a") if "a1" in keys else None)
 
 
+def smooth(traj, window_s=0.08, passes=3):
+    """Zero-phase moving average of q (repeated -> close to Gaussian), then v and a by differentiation.
+    The IK-built demo has tiny steps that differentiate into acceleration / jerk spikes; on a real arm the
+    inertia feed-forward would turn them into torque kicks."""
+    t, q = np.asarray(traj["t"], float), np.asarray(traj["q"], float)
+    n = max(3, int(round(window_s / np.median(np.diff(t)))) | 1)
+    pad = n * passes
+    x = np.vstack([np.repeat(q[:1], pad, 0), q, np.repeat(q[-1:], pad, 0)])
+    k = np.ones(n) / n
+    for _ in range(passes):
+        x = np.column_stack([np.convolve(x[:, j], k, mode="same") for j in range(x.shape[1])])
+    q = x[pad:-pad]
+    v = np.gradient(q, t, axis=0)
+    return dict(t=t, q=q, v=v, a=np.gradient(v, t, axis=0))
+
+
 def demo_traj(nom):
     import scenarios
-    return scenarios.speed_rect(nom)          # rounded rectangle 140 x 90 mm, 15 -> 40 -> 80 -> 120 mm/s
+    return smooth(scenarios.speed_rect(nom))  # rounded rectangle 140 x 90 mm, 15 -> 40 -> 80 -> 120 mm/s
 
 
 def report(nom, t, q_cmd, v_ref, q_meas, title):

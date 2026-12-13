@@ -12,3 +12,6 @@ Third-party material
     to a JSON description by sim/build_assets.py. Same license.
 - The feed-forward parameters in params/ were identified on top of the official measured RS URDF
   (Seeed-Projects/reBotArm_control_py, 2026-11-23). That file is not included; get it from Seeed.
+  Since 2026-12-13 the link inertials (mass, centre of mass, inertia) in sim/assets/b601_rs_desc.json
+  are the measured values of that URDF, so that the host model the parameters are paired with is
+  the same model they were identified on (gravity torques match to 1e-4 N*m).

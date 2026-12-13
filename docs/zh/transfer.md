@@ -33,6 +33,6 @@
 1. 复制 `params/b601_rs_params.json`，把 `ripple` 和 `gear_ripple` 改为 `[]`，`gravity_ff_offset_nm` 和 `joint_spring` 置 0。
 2. 把末端负载换成你自己的（一次 E0，约 5 分钟）。
 3. 按 [method.md](method.md) 记录 2–3 次随机轨迹运行（每次 3 分钟左右），用 `examples/identify_logs.py` 拟合波纹、常值偏差和摩擦，写回参数文件。
-4. 再跑一轮验证。仿真里按这个流程从起点参数开始：3 轮辨识后，在没参与辨识的轨迹上路径偏差从 0.94 mm 降到 0.47 mm；再换上我们的增益速度表，降到 0.39 mm（`media/sim_identify.png`）。直接用我们实机参数是 0.24 mm，差别主要是中速段的齿轮周期项和 J2 位置补偿，这两项要按 [method.md](method.md) 第 4b 步单独辨识。
+4. 再跑一轮验证。仿真里按这个流程从起点参数开始：3 轮辨识后，在没参与辨识的轨迹上路径偏差从 0.94 mm 降到 0.47 mm；再换上我们的增益速度表，降到 0.38 mm（`media/sim_identify.png`）。直接用我们实机参数是 0.24 mm，差别主要是中速段的齿轮周期项和 J2 位置补偿，这两项要按 [method.md](method.md) 第 4b 步单独辨识。
 
 只想"先能用"：直接 `python examples/run_arm.py`（或 `--params` 换成第 1 步改好的文件）就能运行。中高速的精度主要来自增益、黏性、转子惯量和指令超前，这些都能直接用。低速平滑要等第 3 步辨识出你自己的波纹才完整。

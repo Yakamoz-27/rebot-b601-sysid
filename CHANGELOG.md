@@ -12,8 +12,14 @@ Parameters and conclusions are still being updated as the real-arm tuning goes o
   No project-specific limits: parameters and gains are used as given, tracking errors are only recorded.
   可直接用于自己项目的 125 Hz MIT 控制循环；不加本项目专用限制，跟踪误差只记录。
 - README: a box at the top with the causes of the shaking / inaccuracy and the fixes. README 开头说明抖动和不准的原因及解决办法。
-- Real-arm mode tested with a simulated motor backend only so far (loop 125 Hz, 8.0 ms median period);
-  first hardware run pending. 真机模式目前只用模拟电机后端测过，实机首跑待做。
+- First real-arm runs (our arm, official SDK path, demo rectangle 15 -> 120 mm/s): loop 8.00 ms median, no
+  tracking error above 0.06 rad; rectangle path / steady / jitter / P95 **0.44 / 0.32 / 0.27 / 0.77 mm**.
+  首次真机运行：控制周期中位 8.00 ms，没有超过 0.06 rad 的跟踪误差；矩形段 0.44 / 0.32 / 0.27 / 0.77 mm。
+- Host model fixed: the link inertials in `sim/assets/b601_rs_desc.json` are now the measured values of Seeed's
+  RS URDF (2026-11-23), the model the parameters were identified with (gravity torques were up to 0.52 N·m off on J2).
+  First run with the old inertials: 0.50 / 0.37 / 0.28 / 0.88 mm, J2 steady error 2.8 -> 1.55 encoder steps after
+  the fix. Simulation results, GIF and learning curve regenerated.
+  主机模型修正：连杆惯性参数改为 Seeed 实测 URDF 的值（与辨识参数时一致，之前 J2 重力矩最多差 0.52 N·m）。
 
 ## 2026-12-13 — v0.2 (private, work in progress): common speeds 15–150 mm/s
 

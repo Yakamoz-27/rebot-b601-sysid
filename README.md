@@ -38,6 +38,8 @@ It enables the 6 arm joints where they are, moves smoothly to the trajectory sta
 disables (the gripper is not touched; Ctrl+C stops and moves back slowly). **No project-specific limits are
 applied**: gains and parameter values are used as given, tracking errors are only recorded. Each run is saved
 to `runs/` in the same format as `data/real_logs`, so `examples/identify_logs.py` can refine your parameters.
+On our arm: control period 8.00 ms (median), demo rectangle path / steady / jitter / P95 = 0.44 / 0.32 / 0.27 /
+0.77 mm, no tracking error above 0.06 rad.
 
 In your own project, use the same controller (our parameters or yours):
 
