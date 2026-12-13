@@ -4,10 +4,13 @@ Parameters and conclusions are still being updated as the real-arm tuning goes o
 参数和结论会随实机调参继续更新。
 
 
-## 2026-12-13 — scope note / 适用范围说明
+## 2026-12-13 — scope / 适用范围
 
-- The parameters are tuned for our own project's workspace and motions, not yet global (README "Scope").
-  参数只针对我们自己项目的工作空间和动作调过，还不是全局的（见 README"适用范围"）。
+- Scope / 适用范围：the parameters generalise reasonably within the normal workspace and to other B601-RS arms;
+  ripple / gear phases, gravity offsets and payload are identified per arm; the J2 position map and temperature
+  coefficients are local; accuracy drops gradually at the edges (README "Scope").
+  可以适当推广到常规工作空间和同型号机械臂；波纹和齿轮相位、重力常值偏差、末端负载每台自己辨识；J2 位置补偿和温度系数只在局部生效；
+  到了边缘精度逐渐下降（见 README"适用范围"）。
 - Evidence / 依据：enlarged XYZ sequence with `steady_ff_v41` — whole sequence 0.79 mm (B); at the far end of the
   200 mm X stroke (J2 116–121°, outside the tuned range) a 4.3 mm transient. `media/real_xyz_large.png`.
   放大版 XYZ 序列：整体 0.79 mm（B 级），X 平移远端（J2 116–121°，超出调参范围）瞬间偏离 4.3 mm。
