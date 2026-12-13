@@ -56,8 +56,9 @@ def main():
     ia, ib = joint_ids(m, "a"), joint_ids(m, "b")
     r = mujoco.Renderer(m, H, W, max_geom=20000)
     cam = mujoco.MjvCamera()
-    cam.lookat[:] = [0.36, 0.0, 0.22]
-    cam.distance, cam.azimuth, cam.elevation = 1.25, 180.0, -62.0
+    centre = runs["start"]["planned"].mean(0)
+    cam.lookat[:] = [centre[0] - 0.02, 0.0, centre[2] - 0.06]
+    cam.distance, cam.azimuth, cam.elevation = 0.78, 180.0, -58.0
     f_big, f_small = font(19), font(14)
 
     def add_line(scn, p0, p1, rgba, width):
@@ -86,11 +87,13 @@ def main():
             P = R["planned"][::4] + off
             for a, b in zip(P[:-1], P[1:]):
                 add_line(scn, a, b, (0.25, 0.25, 0.25, 0.8), 0.0010)
-            Sx = R["shown"][: max(n, 2):3] + off
+            Sx = R["shown"][: max(n, 2):2] + off
             for a, b in zip(Sx[:-1], Sx[1:]):
-                add_line(scn, a, b, COL[name], 0.0022)
+                add_line(scn, a, b, COL[name], 0.0026)
         img = Image.fromarray(r.render())
         dr = ImageDraw.Draw(img)
+        dr.rectangle((0, 0, W, 44), fill=(255, 255, 255))
+        dr.rectangle((0, H - 58, W, H), fill=(255, 255, 255))
         sp = runs["start"]["s"]["speed"][min(n, len(t_log) - 1)]
         dr.text((18, 12), f"planned speed {sp:5.0f} mm/s     t = {tau:4.1f} s", fill=(25, 25, 25), font=f_big)
         for name, x in (("start", 24), ("tuned", W // 2 + 24)):
@@ -102,7 +105,13 @@ def main():
             dr.text((x, H - 26), f"path deviation RMS so far {rms:.2f} mm (drawn x{K:.0f})", fill=(60, 60, 60), font=f_small)
         frames.append(np.asarray(img))
     out = os.path.join(ROOT, "media", "sim_compare.gif")
-    pal = [Image.fromarray(f).quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for f in frames]
+    # one shared palette from a few frames plus swatches of the label / trace colours
+    swatch = np.zeros((40, W, 3), np.uint8)
+    for k, c in enumerate(COL.values()):
+        swatch[:, k * 60:(k + 1) * 60] = [int(255 * x) for x in c[:3]]
+    ref = Image.fromarray(np.vstack([frames[len(frames) // 3], frames[-1], swatch])).quantize(
+        colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = [Image.fromarray(f).quantize(palette=ref, dither=Image.Dither.NONE) for f in frames]
     pal[0].save(out, save_all=True, append_images=pal[1:], duration=int(1000 / FPS), loop=0, optimize=True)
     print(f"{len(frames)} frames -> {out} ({os.path.getsize(out) / 1e6:.1f} MB)")
 
