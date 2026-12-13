@@ -6,6 +6,54 @@
 > updated as new data comes in. Current parameter version: `steady_ff_v41` (2026-12-13), see
 > [CHANGELOG.md](CHANGELOG.md).
 
+> [!IMPORTANT]
+> **Why the reBot B601-RS shakes and misses its path, and what fixes it** (all measured on the real arm with the motor encoders)
+>
+> 1. **The command arrives late.** The motor holds each 8 ms MIT command (zero-order hold, 4 ms on average) and CAN adds ~1 ms, so every joint lags its reference by the same **5–6.5 ms**. The tool trails the path, and the delay shows up as fake viscous friction in any identification. **Fix:** sample the reference **5.5 ms ahead** and use the same 5.5 ms wherever errors are measured or learned.
+> 2. **Torque the feed-forward does not give, the position loop has to get from an error** (`error = missing torque ÷ Kp`). Without a feed-forward for friction, viscous damping and rotor inertia (missing from the URDF), and with gravity off by a constant per joint, the tool keeps a steady offset and lags in accelerations. **Fix:** identified gravity scale + offset, Stribeck/Coulomb + viscous friction, rotor inertia; stiffer gains (J1 Kp 80 → 150, J4–J6 50 → 80).
+> 3. **Motor torque ripple** repeats with the electrical angle (126 / 140 times per joint turn) and makes slow joints **stop and go**: the 1st harmonic on every joint (0.03–0.7 N·m), a load-proportional 6th harmonic on J2/J3, and the 1st harmonic grows with motor temperature. A compensation in the wrong phase or too large does the same damage (our J6 had 6× too much). **Fix:** identify amplitude and phase on each arm, scale the 1st harmonic with temperature, keep it on while holding.
+> 4. **The gearbox adds a torque that repeats 96 times per turn on J2/J3 (and 192), 108 / 240 times on J4**, partly flipping with the direction of motion. At common speeds it falls right on the **2–3 Hz closed-loop resonance** of J2/J3 and is the main cause of the visible jitter at 15–150 mm/s. **Fix:** compensate it per direction in the mid speed band, plus J2/J3 Kd 10 → 12 at 0.05–0.2 rad/s.
+> 5. **J2 needs a slowly varying, position-dependent torque** (bearing / gear friction along the stroke), seen as a steady offset that depends on where the arm is. **Fix:** a low-order J2 position map (mid band).
+> 6. **Gains are a trade-off per speed**: too soft and the joints sag and stick (J4), too much damping and the motors hum (J1 at high speed, J2/J3 Kd ≥ 14). **Fix:** Kp / Kd looked up from each joint's own planned speed.
+> 7. **Hardware limits you should know about:** the drive gives up to ~2 N·m less torque than commanded at 1 rad/s (J3); J3 sometimes sticks above ~55 °C; a wrist cable that gets pulled drags J6/J5.
+>
+> Result on trajectories never used for tuning: tool path deviation **0.69–0.75 → 0.48–0.53 mm**, jitter **0.44–0.50 → 0.27–0.28 mm**, no stop-and-go at low speed. Details: [docs/zh/results.md](docs/zh/results.md).
+
+## Run it with one command
+
+```bash
+pip install -r requirements.txt
+python examples/run_arm.py --sim                     # no hardware: MuJoCo, our parameters vs the start parameters
+```
+
+On a real arm (official Seeed SDK [reBotArm_control_py](https://github.com/Seeed-Projects/reBotArm_control_py) with motorbridge, arm on CAN):
+
+```bash
+python examples/run_arm.py                           # our parameters, demo rectangle 15 -> 120 mm/s
+python examples/run_arm.py --params my_params.json   # your own parameter file (same keys, any values)
+python examples/run_arm.py --traj my_traj.csv        # your own joint trajectory: t,q1..q6 (s, rad)
+```
+
+It enables the 6 arm joints where they are, moves smoothly to the trajectory start, runs it, moves back and
+disables (the gripper is not touched; Ctrl+C stops and moves back slowly). **No project-specific limits are
+applied**: gains and parameter values are used as given, tracking errors are only recorded. Each run is saved
+to `runs/` in the same format as `data/real_logs`, so `examples/identify_logs.py` can refine your parameters.
+
+In your own project, use the same controller (our parameters or yours):
+
+```python
+from rebot_sysid.runner import MitRunner, SeeedArm
+run = MitRunner(SeeedArm(), "params/b601_rs_params.json")   # or your JSON / a dict
+run.enable()                                  # MIT mode, holds the current pose
+run.goto(q_start, seconds=6)                  # smooth joint move
+run.play({"t": t, "q": q})                    # your joint trajectory (v, a optional), any sample rate
+run.goto(run.start_q, seconds=6); run.disable(); run.save("my_run.npz")
+```
+
+`MitRunner` takes any backend with `enable / read / send / disable` (e.g. your own CAN driver) and any
+dynamics model with `gravity(q)` / `inverse(q, v, a)` (default: the MuJoCo model in `sim/` with our 127 g
+end effector; pass yours for a different end effector).
+
 Measured parameters, identification tools and real-arm logs for the **Seeed reBot Arm B601-RS**
 (RobStride RS06 / RS00 motors in MIT mode). They take the tool path of our arm from about **1.1 mm**
 to about **0.5 mm** of path deviation (RMS) on trajectories never used for tuning, with joints within
@@ -24,12 +72,13 @@ Gray: planned path. Color: measured tool path with its deviation drawn 20× larg
 | `rebot_sysid/` | Small numpy library: feed-forward + gain schedule + bias estimator (`feedforward.py`, incl. `GearRipple`), identification from run logs (`ident.py`), encoder-based path metrics (`metrics.py`), per-window dataset and bootstrap uncertainty (`dataset.py`) |
 | `data/real_logs/` | 14 real runs (8 ms command / feedback streams), paired before / after on the same trajectories, incl. 2 held-out test trajectories |
 | `sim/` | MuJoCo model of the arm (Seeed meshes) and a simulated MIT motor: 8 ms zero-order hold, CAN delay, 16-bit feedback, friction, armature, torque ripple |
-| `examples/` | Demos and the identification script |
+| `rebot_sysid/runner.py` | `MitRunner`: the 125 Hz MIT loop (5.5 ms lead, gains, feed-forward, bias estimator, logging) for the real arm (`SeeedArm`, official SDK) or any backend; your own parameters and trajectories welcome |
+| `examples/` | `run_arm.py` (one-command run, sim or real arm), demos and the identification script |
 | `docs/zh/` | Full write-up (Chinese): [results and theory](docs/zh/results.md), [step-by-step method](docs/zh/method.md), [held-out test validation](docs/zh/validation.md), [can another arm use these parameters?](docs/zh/transfer.md), [learning from more data](docs/zh/learning.md) |
 
 ## Can I use these parameters on my arm?
 
-Mostly yes, **except a few things you must identify on your own arm**:
+Yes: `examples/run_arm.py` runs them as they are on any B601-RS. For the best accuracy, **re-identify a few of them on your own arm** (they depend on how your arm was assembled and zeroed):
 
 - ✅ Gains and speed tables, rotor inertia, viscous friction, Stribeck shape, slow-bias settings,
   the 126 / 140 ripple cycles per turn, the 5.5 ms command lead (at 125 Hz). These depend on the

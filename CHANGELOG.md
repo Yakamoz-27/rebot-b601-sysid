@@ -3,6 +3,18 @@
 Parameters and conclusions are still being updated as the real-arm tuning goes on.
 参数和结论会随实机调参继续更新。
 
+## 2026-12-13 — v0.3 (private, work in progress): run it with one command
+
+- `examples/run_arm.py`: one command to run a parameter set, in MuJoCo (`--sim`) or on a real arm through the
+  official Seeed SDK; `--params` for your own parameter file, `--traj` for your own joint trajectory.
+  一条命令运行参数集：仿真或真机（官方 SDK）；可换成自己的参数文件和关节轨迹。
+- `rebot_sysid/runner.py` (`MitRunner`, `SeeedArm`): the 125 Hz MIT loop for your own project, with any backend.
+  No project-specific limits: parameters and gains are used as given, tracking errors are only recorded.
+  可直接用于自己项目的 125 Hz MIT 控制循环；不加本项目专用限制，跟踪误差只记录。
+- README: a box at the top with the causes of the shaking / inaccuracy and the fixes. README 开头说明抖动和不准的原因及解决办法。
+- Real-arm mode tested with a simulated motor backend only so far (loop 125 Hz, 8.0 ms median period);
+  first hardware run pending. 真机模式目前只用模拟电机后端测过，实机首跑待做。
+
 ## 2026-12-13 — v0.2 (private, work in progress): common speeds 15–150 mm/s
 
 - Parameters / 参数：`steady_ff_v41`（`params/b601_rs_params.json`）. All additions act only inside the mid speed band
