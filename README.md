@@ -16,11 +16,11 @@ Gray: planned path. Color: measured tool path with its deviation drawn 20× larg
 | | |
 |---|---|
 | `params/b601_rs_params.json` | Our full tuned parameter set: speed-scheduled Kp/Kd, gravity, Stribeck friction, viscous, rotor inertia (armature), motor torque-ripple harmonics, slow online bias estimator |
-| `rebot_sysid/` | Small numpy library: feed-forward + gain schedule + bias estimator (`feedforward.py`), identification from run logs (`ident.py`), encoder-based path metrics (`metrics.py`) |
+| `rebot_sysid/` | Small numpy library: feed-forward + gain schedule + bias estimator (`feedforward.py`), identification from run logs (`ident.py`), encoder-based path metrics (`metrics.py`), per-window dataset and bootstrap uncertainty (`dataset.py`) |
 | `data/real_logs/` | 10 real runs (8 ms command / feedback streams), paired before / after on the same trajectories |
 | `sim/` | MuJoCo model of the arm (Seeed meshes) and a simulated MIT motor: 8 ms zero-order hold, CAN delay, 16-bit feedback, friction, armature, torque ripple |
 | `examples/` | Demos and the identification script |
-| `docs/zh/` | Full write-up (Chinese): [results and theory](docs/zh/results.md), [step-by-step method](docs/zh/method.md), [can another arm use these parameters?](docs/zh/transfer.md) |
+| `docs/zh/` | Full write-up (Chinese): [results and theory](docs/zh/results.md), [step-by-step method](docs/zh/method.md), [can another arm use these parameters?](docs/zh/transfer.md), [learning from more data](docs/zh/learning.md) |
 
 ## Can I use these parameters on my arm?
 
@@ -93,6 +93,22 @@ joints ahead.
 **The parameter rule.** Physical feed-forward (gravity, friction, viscous, armature, ripple) acts at
 all speeds and must not get worse in any speed band. Gains are looked up from each joint's own
 planned speed, act only inside their band, and the hold uses the base values.
+
+## Learning from more data
+
+Every run is a batch of regression samples (`Kp x steady error = missing torque` is linear in the
+feed-forward parameters), so all runs can be pooled. More runs shrink the spread of the identified
+values; a few rounds of *identify, run again, identify* remove their bias; and with enough data the
+parameters can become functions of the conditions they depend on (6th-harmonic ripple vs load, 1st
+harmonic vs motor temperature, gains vs each joint's speed). Accept parameters by the accuracy on a
+trajectory not used for identification, not by the values themselves: some of them are collinear.
+Plan and data protocol: [docs/zh/learning.md](docs/zh/learning.md).
+
+<p align="center"><img src="media/learning_curve.png" width="900" alt="Simulated learning curve: parameter error and held-out path deviation vs number of runs, one-shot vs three rounds"></p>
+
+```bash
+python examples/learning_curve.py      # ~3 min
+```
 
 ## Results on the real arm
 

@@ -7,7 +7,7 @@ project identifies and compensates:
   * feedback over CAN is 16-bit (one step = 0.022 deg)
   * plant: rigid body + end payload + reflected rotor inertia (armature) + viscous + Coulomb friction
   * motor torque ripple: harmonics of the electrical angle (126 / 140 cycles per turn); the 6th
-    harmonic of J2/J3 grows with the load torque (~1.7 % of it), the 1st of J2 grows with speed
+    harmonic of J2/J3 grows with the load torque (~1.7 % of it)
   * gravity differs from the nominal model by a scale and a constant (current-sensor offset)
 
 The "true" plant numbers are the values identified on the real arm (TRUTH below). They are used
@@ -53,7 +53,6 @@ def make_truth():
         g_scale=np.array(p["gravity_ff_scale"]),
         g_offset=np.array(p["gravity_ff_offset_nm"]),
         ripple=rip, h6=h6, h6_ratio=0.017,
-        j2_speed_gain=0.3, j2_speed_ref=0.08,
         vel_noise=0.01, transport_s=0.0009, period_s=0.008)
 
 
@@ -74,8 +73,6 @@ class MitArmSim:
             j, N, h = e["joint"], e["N"], e["terms"]
             ang = h[:, 0] * N * q[j]
             r = -(h[:, 1] * np.cos(ang) + h[:, 2] * np.sin(ang))
-            if j == 1:
-                r[h[:, 0] == 1] *= 1.0 + self.T["j2_speed_gain"] * min(abs(v[j]) / self.T["j2_speed_ref"], 1.0)
             tau[j] += r.sum()
         for j, (c, s) in self.T["h6"].items():
             ang = 6 * (126.0 if j < 3 else 140.0) * q[j]

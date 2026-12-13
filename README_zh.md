@@ -14,11 +14,11 @@
 | | |
 |---|---|
 | `params/b601_rs_params.json` | 我们的全套参数：按速度查表的 Kp/Kd、重力、Stribeck 摩擦、黏性、转子惯量、电机力矩波纹谐波、慢速在线估计器 |
-| `rebot_sysid/` | 只依赖 numpy 的小库：前馈 + 增益速度表 + 估计器（`feedforward.py`），从运行记录辨识（`ident.py`），基于编码器的路径评价（`metrics.py`） |
+| `rebot_sysid/` | 只依赖 numpy 的小库：前馈 + 增益速度表 + 估计器（`feedforward.py`），从运行记录辨识（`ident.py`），基于编码器的路径评价（`metrics.py`），按评分窗口建数据表和自助法不确定度（`dataset.py`） |
 | `data/real_logs/` | 10 次实机运行的 8 ms 指令 / 反馈记录，同轨迹前后成对 |
 | `sim/` | 机械臂 MuJoCo 模型（Seeed 网格）和 MIT 电机仿真：8 ms 零阶保持、CAN 延迟、16 位反馈、摩擦、转子惯量、力矩波纹 |
 | `examples/` | 演示脚本和辨识脚本 |
-| `docs/zh/` | [结果与原理](docs/zh/results.md)、[逐步辨识方法](docs/zh/method.md)、[另一台机械臂能不能直接用这些参数](docs/zh/transfer.md) |
+| `docs/zh/` | [结果与原理](docs/zh/results.md)、[逐步辨识方法](docs/zh/method.md)、[另一台机械臂能不能直接用这些参数](docs/zh/transfer.md)、[用更多数据学习更准的参数](docs/zh/learning.md) |
 
 ## 我的机械臂能直接用这套参数吗？
 
@@ -85,6 +85,22 @@ python examples/real_figures.py                      # 由 data/real_logs 生成
 
 - 物理前馈（重力、摩擦、黏性、转子惯量、波纹）在所有速度下都生效，采用前要确认每个速度段都没有变差。
 - 增益按每个关节自己的计划转速查表，只在指定区间生效，静止保持时用基础值。
+
+## 用更多数据学习更准的参数
+
+每次运行都是一批回归样本：`Kp × 稳定误差 = 前馈缺的力矩` 对前馈参数是线性的，所以所有运行可以合在一起拟合。数据多了有三方面收益：
+
+- **更稳**：运行越多，辨识结果的离散越小。
+- **更准**：迭代几轮"辨识 → 用新参数再跑 → 再辨识"，能去掉偏差。
+- **更细**：数据足够后，参数可以随条件变化，例如 6 次波纹随负载、一次波纹随电机温度、增益随各关节转速。
+
+有些参数彼此共线，所以验收看没参与辨识的轨迹上的精度，不看参数值本身。三层学习思路、数据采集协议和容易踩的坑见 [docs/zh/learning.md](docs/zh/learning.md)。
+
+<p align="center"><img src="media/learning_curve.png" width="900" alt="仿真学习曲线：参数误差和留出轨迹精度随运行数的变化"></p>
+
+```bash
+python examples/learning_curve.py      # 约 3 分钟
+```
 
 ## 实机结果
 

@@ -77,3 +77,58 @@ def mixed(nom):
     dt = 0.001
     v = np.gradient(q, dt, axis=0)
     return dict(t=np.arange(len(q)) * dt, q=q, v=v, a=np.gradient(v, dt, axis=0), label=np.concatenate(labels))
+
+
+BANDS_MM_S = ((5, 15, 0.20), (15, 40, 0.30), (40, 80, 0.25), (80, 150, 0.20), (150, 220, 0.05))
+
+
+def random_plan(nom, seed, n_parts=5):
+    """Random plan near the demo pose: out-and-back lines in random directions and rounded loops
+    of random size, with speeds drawn from BANDS_MM_S (several speed levels per loop)."""
+    rng = np.random.default_rng(seed)
+
+    def speed():
+        p = np.array([b[2] for b in BANDS_MM_S])
+        lo, hi, _ = BANDS_MM_S[rng.choice(len(BANDS_MM_S), p=p / p.sum())]
+        return rng.uniform(lo, hi) / 1000.0
+
+    b = T.Builder(nom, q_start=T.DEMO_Q)
+    b.hold(0.5)
+    for _ in range(n_parts):
+        if rng.random() < 0.45:
+            a = rng.uniform(0, 2 * np.pi)
+            d = np.array([np.cos(a), np.sin(a), rng.uniform(-0.4, 0.4)])
+            d /= np.linalg.norm(d)
+            L = rng.uniform(0.04, 0.10)
+            v = speed()
+            for sgn in (1, -1):
+                sp, dur = T.stop_to_stop(L, v, a_max=1.0)
+                b.follow(T.line([0, 0, 0], sgn * L * d), sp, dur, "line")
+                b.hold(0.2)
+        else:
+            w, h = rng.uniform(0.05, 0.12), rng.uniform(0.04, 0.09)
+            r = rng.uniform(0.015, min(w, h) / 2)
+            loop = T.rounded_rect(np.zeros(3), w, h, r, normal_rot=T.rot_z(rng.uniform(0, np.pi)))
+            levels = []
+            for _k in range(rng.integers(1, 4)):
+                v = speed()
+                v = min(v, np.sqrt(0.5 * r))                 # centripetal acceleration <= 0.5 m/s^2
+                levels.append((v, rng.uniform(1.0, 3.0)))
+            sp, dur = T.levels(levels)
+            b.follow(loop, sp, dur, "loop")
+        b.hold(0.2)
+    return b.result()
+
+
+def held_out(nom):
+    """A trajectory never used for identification: other shape, other speeds, other direction."""
+    b = T.Builder(nom, q_start=T.DEMO_Q)
+    b.hold(0.5)
+    sp, dur = T.levels(((0.010, 6.0), (0.060, 5.0), (0.150, 4.0)))
+    b.follow(T.rounded_rect(np.zeros(3), 0.10, 0.10, 0.04), sp, dur, "loop")
+    b.hold(0.5)
+    for sgn in (1, -1):
+        sp, dur = T.stop_to_stop(0.08, 0.2, a_max=1.5)
+        b.follow(T.line([0, 0, 0], [sgn * 0.08, 0, 0]), sp, dur, "x fast")
+        b.hold(0.3)
+    return b.result()

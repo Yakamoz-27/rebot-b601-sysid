@@ -28,13 +28,19 @@ def _vec(x, n=6, default=0.0):
     return np.full(n, default, float) if x is None else np.asarray(x, float).reshape(-1)[:n]
 
 
+OFFICIAL_KP = [80.0, 150.0, 150.0, 50.0, 50.0, 50.0]    # official reBot B601-RS MIT gains
+OFFICIAL_KD = [5.0, 10.0, 10.0, 5.0, 4.0, 4.0]
+
+
 class GainSchedule:
-    """Kp/Kd per joint, interpolated over each joint's own |planned speed|. Hold uses the base values."""
+    """Kp/Kd per joint, interpolated over each joint's own |planned speed|. Hold uses the base values.
+    Without mit_kp / mit_kd in the parameters the official gains are used."""
 
     def __init__(self, p: dict):
-        self.kp_hold = _vec(p["mit_kp"])
-        self.kd_hold = _vec(p.get("mit_kd_hold", p["mit_kd"]))
-        self.kd_move = _vec(p["mit_kd"])
+        kp, kd = p.get("mit_kp", OFFICIAL_KP), p.get("mit_kd", OFFICIAL_KD)
+        self.kp_hold = _vec(kp)
+        self.kd_hold = _vec(p.get("mit_kd_hold", kd))
+        self.kd_move = _vec(kd)
         self.kp_table = p.get("mit_kp_speed_table")
         self.kd_table = p.get("mit_kd_speed_table")
 

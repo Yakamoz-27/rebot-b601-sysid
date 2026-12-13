@@ -46,20 +46,6 @@ plt.rcParams.update({"font.size": 10, "axes.edgecolor": "#bbbbbb", "axes.labelco
                      "figure.dpi": 110, "savefig.bbox": "tight"})
 
 
-def held_out(nom):
-    """A trajectory not used for identification: other shape, other speeds, other direction."""
-    b = T.Builder(nom, q_start=T.DEMO_Q)
-    b.hold(0.5)
-    sp, dur = T.levels(((0.010, 6.0), (0.060, 5.0), (0.150, 4.0)))
-    b.follow(T.rounded_rect(np.zeros(3), 0.10, 0.10, 0.04), sp, dur, "loop")
-    b.hold(0.5)
-    for sgn in (1, -1):
-        sp, dur = T.stop_to_stop(0.08, 0.2, a_max=1.5)
-        b.follow(T.line([0, 0, 0], [sgn * 0.08, 0, 0]), sp, dur, "x fast")
-        b.hold(0.3)
-    return b.result()
-
-
 def naive_params():
     p = copy.deepcopy(load_params("b601_rs_start"))
     p["friction"] = dict(coulomb_nm=[0.0] * 6, viscous_nm_s=[0.0] * 6)
@@ -293,7 +279,7 @@ def main():
     t0 = time.time()
     lab = Lab()
     mixed = S.mixed(lab.nom)
-    test = held_out(lab.nom)
+    test = S.held_out(lab.nom)
     roll = S.j6_slow_roll(lab.nom)
     print(f"trajectories ready ({time.time() - t0:.0f} s)")
 
