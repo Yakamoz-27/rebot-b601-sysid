@@ -1,0 +1,76 @@
+{
+ "format": "t (s); q_cmd (rad, command = reference sampled 5.5 ms ahead); v_ref (rad/s); q_meas (rad, 16-bit MIT feedback); v_meas (rad/s, motor estimate). Nominal reference = q_cmd - v_ref * 0.0055.",
+ "command_lead_s": 0.0055,
+ "runs": [
+  {
+   "file": "random429_start.npz",
+   "params": "params/default_e0_gain.json",
+   "description": "random trajectory dev:429 (3-200 mm/s, 11 shapes, tilted/rotating tool)",
+   "samples": 23229,
+   "seconds": 189.9
+  },
+  {
+   "file": "random429_ff.npz",
+   "params": "params/steady_ff_v16.json",
+   "description": "same trajectory, identified feed-forward + J1 Kp 150",
+   "samples": 23254,
+   "seconds": 189.9
+  },
+  {
+   "file": "random431_ripple_old.npz",
+   "params": "params/steady_ff_v18.json",
+   "description": "random trajectory dev:431, old ripple compensation (J6 over-compensated)",
+   "samples": 24174,
+   "seconds": 195.6
+  },
+  {
+   "file": "random431_ripple_new.npz",
+   "params": "params/steady_ff_v20.json",
+   "description": "same trajectory, ripple re-identified",
+   "samples": 24172,
+   "seconds": 195.6
+  },
+  {
+   "file": "xline_no_h6.npz",
+   "params": "params/steady_ff_v23.json",
+   "description": "X straight lines 3/5/10/20 mm/s at two positions, no 6th-harmonic compensation",
+   "samples": 36291,
+   "seconds": 293.9
+  },
+  {
+   "file": "xline_h6.npz",
+   "params": "params/steady_ff_v24.json",
+   "description": "same plan, J2/J3 6th harmonic compensated",
+   "samples": 36342,
+   "seconds": 293.9
+  },
+  {
+   "file": "common450_v25.npz",
+   "params": "params/steady_ff_v25.json",
+   "description": "common-speed random trajectory dev:450 (5-150 mm/s)",
+   "samples": 25924,
+   "seconds": 209.7
+  },
+  {
+   "file": "common450_v34.npz",
+   "params": "params/steady_ff_v34.json",
+   "description": "same trajectory, final set (armature, J4 Kp schedule, aligned slow bias)",
+   "samples": 25918,
+   "seconds": 209.7
+  },
+  {
+   "file": "warmup_start.npz",
+   "params": "params/default_e0_gain.json",
+   "description": "XYZ warm-up sequence up to 350 mm/s and 120 deg/s",
+   "samples": 2804,
+   "seconds": 22.7
+  },
+  {
+   "file": "warmup_armature.npz",
+   "params": "params/steady_ff_v29.json",
+   "description": "same sequence, armature + reduced high-speed viscous",
+   "samples": 2802,
+   "seconds": 22.7
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+reBot B601-RS system identification
+Copyright 2026 Yakamoz-27
+
+Software in this repository is licensed under the Apache License 2.0 (LICENSE).
+
+Third-party material
+--------------------
+- sim/assets/meshes/ and sim/assets/b601_rs_desc.json
+    Derived from the reBot Arm B601-RS URDF and meshes by Seeed Studio,
+    Rebot_Arm_description/RS in https://github.com/Seeed-Projects/reBot-DevArm,
+    licensed under CERN-OHL-W-2.0. The meshes were decimated and the URDF was converted
+    to a JSON description by sim/build_assets.py. Same license.
+- The feed-forward parameters in params/ were identified on top of the official measured RS URDF
+  (Seeed-Projects/reBotArm_control_py, 2026-11-23). That file is not included; get it from Seeed.

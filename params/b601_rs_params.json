@@ -1,0 +1,360 @@
+{
+ "meta": {
+  "name": "b601_rs_params (tuned, 2026-12-13)",
+  "robot": "Seeed reBot Arm B601-RS: J1-J3 RobStride RS06 (126 ripple cycles/rev), J4-J6 RS00 (140)",
+  "control": "MIT mode, host sends q_des, v_des, Kp, Kd, tau_ff every 8 ms (125 Hz); reference sampled 5.5 ms ahead",
+  "model": "official measured RS URDF (Seeed reBotArm_control_py, 2026-11-23) + end payload 0.127 kg at gripper_end com [-0.1105, -0.04, -0.03077] m (gripper + wrist camera + TPU base)",
+  "units": "torque N*m, viscous N*m*s/rad, armature kg*m^2, speeds rad/s (each joint's own planned speed), angles rad",
+  "joint_index": "0-based (joint 0 = J1)",
+  "transfer": {
+   "same_model_ok": [
+    "mit_kp",
+    "mit_kd",
+    "mit_kd_hold",
+    "mit_kp_speed_table",
+    "mit_kd_speed_table",
+    "armature_kgm2",
+    "friction.viscous_nm_s",
+    "friction.stribeck_rad_s",
+    "friction.smoothing_rad_s",
+    "slow_bias",
+    "ripple[].cycles_per_rev",
+    "ripple[].lead_s"
+   ],
+   "start_value_then_refit": [
+    "friction.coulomb_nm",
+    "friction.static_nm",
+    "gravity_ff_scale"
+   ],
+   "per_unit_identify": [
+    "ripple[].terms (phase depends on where the joint zero sits on the motor's electrical angle; re-identify after every re-zero)",
+    "gravity_ff_offset_nm (current-sensor offsets, cable routing)",
+    "joint_spring (our J1 base cable)"
+   ],
+   "per_end_effector": [
+    "payload mass / CoM (one E0 static run)"
+   ]
+  }
+ },
+ "inertia_scale": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "friction": {
+  "coulomb_nm": [
+   0.2558,
+   0.2604,
+   0.4012,
+   0.1829,
+   0.1387,
+   0.185
+  ],
+  "static_nm": [
+   0.2565,
+   0.3019,
+   0.4226,
+   0.2074,
+   0.1525,
+   0.185
+  ],
+  "stribeck_rad_s": 0.05,
+  "viscous_nm_s": [
+   0.9018,
+   0.7151,
+   0.9177,
+   0.5203,
+   0.5027,
+   0.4424
+  ],
+  "smoothing_rad_s": 0.003
+ },
+ "ripple": [
+  {
+   "joint": 0,
+   "cycles_per_rev": 126.0,
+   "lead_s": 0.008,
+   "terms": [
+    [
+     1,
+     0.674,
+     0.1812
+    ],
+    [
+     2,
+     0.0125,
+     -0.0127
+    ]
+   ]
+  },
+  {
+   "joint": 1,
+   "cycles_per_rev": 126.0,
+   "lead_s": 0.008,
+   "terms": [
+    [
+     1,
+     0.4833,
+     -0.1216
+    ],
+    [
+     2,
+     -0.0403,
+     -0.0384
+    ],
+    [
+     6,
+     -0.0735,
+     0.0651
+    ]
+   ]
+  },
+  {
+   "joint": 2,
+   "cycles_per_rev": 126.0,
+   "lead_s": 0.008,
+   "terms": [
+    [
+     1,
+     0.0641,
+     -0.0954
+    ],
+    [
+     2,
+     0.0689,
+     0.005
+    ],
+    [
+     6,
+     -0.171,
+     0.053
+    ]
+   ]
+  },
+  {
+   "joint": 3,
+   "cycles_per_rev": 140.0,
+   "lead_s": 0.008,
+   "terms": [
+    [
+     1,
+     0.0671,
+     0.1216
+    ],
+    [
+     2,
+     -0.0004,
+     -0.0273
+    ]
+   ]
+  },
+  {
+   "joint": 4,
+   "cycles_per_rev": 140.0,
+   "lead_s": 0.008,
+   "terms": [
+    [
+     1,
+     0.0589,
+     0.0345
+    ],
+    [
+     2,
+     -0.0146,
+     -0.0156
+    ]
+   ]
+  },
+  {
+   "joint": 5,
+   "cycles_per_rev": 140.0,
+   "lead_s": 0.008,
+   "terms": [
+    [
+     1,
+     0.0176,
+     -0.0232
+    ],
+    [
+     2,
+     -0.0111,
+     0.022
+    ]
+   ]
+  }
+ ],
+ "gravity_ff_scale": [
+  1.0,
+  1.0,
+  0.939,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "gravity_ff_offset_nm": [
+  0.0316,
+  0.3623,
+  -0.0447,
+  0.0306,
+  0.0414,
+  0.0
+ ],
+ "joint_spring": {
+  "k_nm_per_rad": [
+   0.05,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "q0_rad": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "limit_nm": [
+   0.1,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "slow_bias": {
+  "joints": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "tau_s": 1.0,
+  "leak_s": 10.0,
+  "limit": [
+   0.3,
+   0.3,
+   0.3,
+   0.15,
+   0.15,
+   0.15
+  ],
+  "a_gate": 0.5,
+  "ref_lead_s": 0.0055
+ },
+ "mit_kp": [
+  150.0,
+  150.0,
+  150.0,
+  80.0,
+  80.0,
+  80.0
+ ],
+ "mit_kd": [
+  10.0,
+  10.0,
+  10.0,
+  5.0,
+  4.0,
+  4.0
+ ],
+ "mit_kd_hold": [
+  10.0,
+  10.0,
+  10.0,
+  5.0,
+  4.0,
+  4.0
+ ],
+ "mit_kd_speed_table": {
+  "speeds_rad_s": [
+   0.0,
+   0.2,
+   0.3,
+   0.4
+  ],
+  "kd": [
+   [
+    7.0,
+    10.0,
+    10.0,
+    5.0,
+    4.0,
+    4.0
+   ],
+   [
+    7.0,
+    10.0,
+    10.0,
+    5.0,
+    4.0,
+    4.0
+   ],
+   [
+    6.5,
+    10.0,
+    10.0,
+    5.0,
+    4.0,
+    4.0
+   ],
+   [
+    6.0,
+    10.0,
+    10.0,
+    5.0,
+    4.0,
+    4.0
+   ]
+  ]
+ },
+ "mit_kp_speed_table": {
+  "speeds_rad_s": [
+   0.0,
+   0.3,
+   0.45
+  ],
+  "kp": [
+   [
+    150.0,
+    150.0,
+    150.0,
+    120.0,
+    80.0,
+    80.0
+   ],
+   [
+    150.0,
+    150.0,
+    150.0,
+    120.0,
+    80.0,
+    80.0
+   ],
+   [
+    150.0,
+    150.0,
+    150.0,
+    80.0,
+    80.0,
+    80.0
+   ]
+  ]
+ },
+ "armature_kgm2": [
+  0.0798,
+  0.1238,
+  0.0935,
+  0.039,
+  0.0206,
+  0.0338
+ ]
+}
