@@ -98,6 +98,24 @@ low-speed stop-and-go. Everything is measured with the motor encoders only.
 <p align="center"><sub>MuJoCo: start parameters (left) vs tuned parameters (right) on the same rounded rectangle, 15 → 120 mm/s.
 Gray: planned path. Color: measured tool path with its deviation drawn 20× larger.</sub></p>
 
+## Reproduce everything (also with an AI agent)
+
+```bash
+python repro/check.py          # unit tests + our real-arm logs + simulation, no hardware, 18 checks, ~5 min
+```
+
+It reproduces, from the data in this repository:
+- the held-out results;
+- the J6 ripple finding;
+- the gear-mesh periods (J2/J3 96 per turn, J4 108 / 240), against the shipped parameters;
+- the J2 position map;
+- the simulation.
+
+[AGENTS.md](AGENTS.md) is the step-by-step guide for an AI coding agent: Claude Code reads it through `CLAUDE.md`,
+Codex and others read `AGENTS.md`. It covers levels 0-2, the real-arm protocol (smoke test, paired held-out test
+with `data/trajectories/`, identifying your own arm), safety rules, how to report, and the pitfalls we hit.
+Chinese guide for people: [docs/zh/agent_reproduction.md](docs/zh/agent_reproduction.md).
+
 ## What is in here
 
 | | |

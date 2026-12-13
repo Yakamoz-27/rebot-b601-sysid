@@ -1,0 +1,20 @@
+{
+ "about": "Values the repository reproduces from its own data (repro/check.py). Real-arm numbers are from our arm (stock gripper + TPU base + wrist camera); on another arm compare paired runs instead of these absolute values.",
+ "heldout_logs": {
+  "tolerance_mm": 0.02,
+  "test902_v34": {"path": 0.69, "steady": 0.48, "jitter": 0.44, "p95": 1.35},
+  "test902_v41": {"path": 0.53, "steady": 0.42, "jitter": 0.27, "p95": 0.99},
+  "test903_v34": {"path": 0.75, "steady": 0.48, "jitter": 0.50, "p95": 1.49},
+  "test903_v41": {"path": 0.48, "steady": 0.37, "jitter": 0.28, "p95": 0.94}
+ },
+ "j6_ripple_needed_nm": {"value": 0.030, "tolerance": 0.01, "note": "old J6 compensation 0.175 N*m was ~6x too large"},
+ "gear_periods": {
+  "amplitude_tolerance_rel": 0.15,
+  "phase_tolerance_deg": 12,
+  "note": "pooled disturbance from the v34 logs, forward | reverse, compared with params/b601_rs_params.json",
+  "residual_with_terms_max_nm": 0.03,
+  "scan_peaks": {"J2": [96, 126], "J3": [96, 192], "J4": [108, 240]}
+ },
+ "posmap_heldout_gain_min": 0.3,
+ "sim": {"tolerance_mm": 0.03, "start_path": 0.99, "start_grade": "C", "ours_path": 0.19, "ours_grade": "A"}
+}

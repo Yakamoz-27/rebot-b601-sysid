@@ -3,5 +3,6 @@ mujoco>=3.1        # simulation and the nominal model used by the examples
 matplotlib>=3.7    # figures
 imageio>=2.30      # GIF
 pillow>=9
+pytest>=7          # tests and repro/check.py
 # real arm (examples/run_arm.py, rebot_sysid.runner.SeeedArm): the official Seeed SDK with motorbridge
 #   pip install git+https://github.com/Seeed-Projects/reBotArm_control_py.git

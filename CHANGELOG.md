@@ -15,6 +15,18 @@ Parameters and conclusions are still being updated as the real-arm tuning goes o
   200 mm X stroke (J2 116–121°, outside the tuned range) a 4.3 mm transient. `media/real_xyz_large.png`.
   放大版 XYZ 序列：整体 0.79 mm（B 级），X 平移远端（J2 116–121°，超出调参范围）瞬间偏离 4.3 mm。
 
+## 2026-12-13 — v0.4 (private, work in progress): reproduce everything, also with an agent
+
+- `repro/check.py` + `repro/expected.json`: one command reproduces levels 0-2 from the repository's own data (18 checks:
+  unit tests, held-out results, J6 ripple finding, gear-mesh periods vs the shipped parameters, residual with the terms,
+  J2 position map, simulation). 一条命令复现第 0–2 级（18 项检查）。
+- `AGENTS.md` (+ `CLAUDE.md`): step-by-step guide for AI coding agents, with the real-arm protocol and safety rules;
+  `docs/zh/agent_reproduction.md`: the same for people, in Chinese. 给智能体和人的复现指南。
+- New tools: `rebot_sysid/periodic.py` and `examples/identify_mid_band.py` (gear periods per direction with the inertia
+  term, J2 position map with the slow-bias estimator replayed), `examples/evaluate_run.py` (evaluate / compare runs,
+  tracking anomalies), `examples/trajectory_from_log.py`; `data/trajectories/test902.npz`, `test903.npz` (the held-out
+  trajectories, for `run_arm.py --traj`); `tests/` (pytest). 新工具、测试轨迹和单元测试。
+
 ## 2026-12-13 — v0.3 (private, work in progress): run it with one command
 
 - `examples/run_arm.py`: one command to run a parameter set, in MuJoCo (`--sim`) or on a real arm through the

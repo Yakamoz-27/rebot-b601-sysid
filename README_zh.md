@@ -68,6 +68,26 @@ run.goto(run.start_q, seconds=6); run.disable(); run.save("my_run.npz")
 <p align="center"><img src="media/sim_compare.gif" width="760" alt="MuJoCo 双臂对比动画"></p>
 <p align="center"><sub>MuJoCo 仿真：左边是起点参数，右边是调好的参数，走同一个圆角矩形，速度 15 → 120 mm/s。灰线是规划路径，彩色线是实测末端路径，偏差放大 20 倍。</sub></p>
 
+## 复现全部结果（也可以交给 AI 智能体）
+
+```bash
+python repro/check.py          # 单元测试 + 我们的实机记录 + 仿真，不需要硬件，共 18 项检查，约 5 分钟
+```
+
+它用仓库自带的数据复现这些结论：
+- 测试集结果；
+- J6 波纹补偿过大的发现；
+- 齿轮啮合周期（J2/J3 每转 96 次、J4 每转 108 / 240 次），并和仓库参数对比；
+- J2 位置补偿；
+- 仿真结果。
+
+[AGENTS.md](AGENTS.md) 是给 AI 编程智能体的逐步指南。Claude Code 会通过 `CLAUDE.md` 读到它，Codex 等工具直接读 `AGENTS.md`。里面包括：
+- 第 0–2 级怎么跑；
+- 真机流程：冒烟测试、用 `data/trajectories/` 做测试集配对对比、在你自己的机械臂上辨识；
+- 安全规则、报告格式，以及我们踩过的坑。
+
+中文使用说明见 [docs/zh/agent_reproduction.md](docs/zh/agent_reproduction.md)。
+
 ## 内容
 
 | | |
