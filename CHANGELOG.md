@@ -10,7 +10,8 @@ Parameters and conclusions are still being updated as the real-arm tuning goes o
 - `xyz_sequence/`: our sequence planner (unchanged since 2026-10-26), standard and enlarged trajectories, regeneration
   script (reproduces the standard trajectory within 0.002 deg with Seeed's RS URDF).
   我们的序列规划器（2026-10-26 以来未改）、标准版和放大版轨迹、重新生成脚本。
-- Real-arm video with the background removed (`media/real_xyz_sequence.*`). 去除背景的实机视频。
+- Real-arm video (`media/real_xyz_sequence.*`): our own phone video, cropped to follow the arm, no audio.
+  实机视频：我们自己拍的手机视频，画面跟随机械臂裁剪，去掉了声音。
 - Fix: `examples/run_arm.py --sim --traj` resamples trajectories to the 1 ms simulation step (5 ms trajectories were
   played 5x too fast). 修复：仿真前把轨迹重采样到 1 ms（5 ms 轨迹原先被快放 5 倍）。
 

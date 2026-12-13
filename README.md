@@ -100,8 +100,8 @@ Gray: planned path. Color: measured tool path with its deviation drawn 20× larg
 
 ## XYZ continuous sequence on the real arm
 
-<p align="center"><img src="media/real_xyz_sequence.gif" width="320" alt="Real reBot B601-RS running the XYZ continuous sequence with steady_ff_v41, background removed"></p>
-<p align="center"><sub>Real arm, enlarged sequence, <code>steady_ff_v41</code> (phone video, background removed; <a href="media/real_xyz_sequence.mp4">MP4</a>).</sub></p>
+<p align="center"><img src="media/real_xyz_sequence.gif" width="360" alt="Real reBot B601-RS running the XYZ continuous sequence with steady_ff_v41"></p>
+<p align="center"><sub>Real arm, enlarged sequence, <code>steady_ff_v41</code> (our phone video, cropped to follow the arm; <a href="media/real_xyz_sequence.mp4">MP4</a>).</sub></p>
 
 The tool translates along X, Y and Z, rotates about its Y and Z axes and moves in a tilted plane: nine moves blended
 into one motion that never stops (corners are rounded by overlapping the ramps). On the real arm with
@@ -213,6 +213,32 @@ python examples/real_figures.py                      # real-arm figures from dat
 | **Low**, < 15 mm/s | Motor torque ripple repeats with the electrical angle and makes joints stop and go: the 1st harmonic on J5/J6, the 6th harmonic on J2/J3 (about 1.7 % of the load torque). Static friction stick-slip. J4 too soft, so it sticks and then jumps | Re-identify the ripple correctly (J6 compensation 0.175 → 0.029 N·m, J5 0 → 0.068). Compensate the 6th harmonic on J2/J3. Friction direction blend 0.01 → 0.003 rad/s. J4 Kp 120 below 0.3 rad/s. Slow online bias estimator |
 | **Common**, 15–150 mm/s | Torque the feed-forward does not supply is pushed back by the position loop as a steady error (error = missing torque ÷ Kp): viscous friction missing, gravity offsets, Coulomb mismatch. The bias estimator learned on the command that is sampled ahead and pushed joints ahead. **Most of the jitter comes from the gearbox**: a torque that repeats 96 times per output turn on J2/J3 (plus its 2nd harmonic) and 108 / 240 times on J4, partly flipping with the direction of motion, and it is excited near the 2–3 Hz closed-loop resonance of J2/J3. J2 also needs a slowly varying, position-dependent torque. The 1st-harmonic motor ripple grows with motor temperature | Fit gravity scale + offset, Coulomb, viscous on all runs, weighting every speed band equally. Raise stiffness (J1 Kp 80 → 150, J4–J6 50 → 80). Align the estimator with the 5.5 ms lead. Then, **only inside this band**: compensate the gear-mesh periods (identified per direction, inertia included), a low-order J2 position map, the 1st-harmonic ripple scaled by motor temperature, and J2/J3 Kd 10 → 12 at 0.05–0.2 rad/s |
 | **High**, 150–350 mm/s | No rotor inertia (armature) in the URDF. Viscous too high at speed. J1 hum at high gain. The drive gives less torque at high speed | Armature feed-forward (0.10 / 0.15 / 0.12 / 0.05 / 0.03 / 0.04 kg·m², used at 0.8×). Viscous × 0.8. J1 Kd 7 / 6 while moving. 5.5 ms command lead |
+
+**Kp / Kd per speed band** (current parameters, `params/b601_rs_params.json`). Each joint looks up its own gains
+from **its own planned speed** (rad/s), linearly between the listed points; at hold every joint uses the hold values.
+
+| | J1 | J2 | J3 | J4 | J5 | J6 |
+|---|---|---|---|---|---|---|
+| Kp at hold | 150 | 150 | 150 | 80 | 80 | 80 |
+| Kp moving, ≤ 0.3 rad/s | 150 | 150 | 150 | **120** | 80 | 80 |
+| Kp moving, ≥ 0.45 rad/s (linear 0.3–0.45) | 150 | 150 | 150 | 80 | 80 | 80 |
+| Kd at hold | 10 | 10 | 10 | 5 | 4 | 4 |
+| Kd moving, ≤ 0.03 rad/s | **7** | 10 | 10 | 5 | 4 | 4 |
+| Kd moving, 0.05–0.2 rad/s (linear 0.03–0.05 and 0.2–0.25) | 7 | **12** | **12** | 5 | 4 | 4 |
+| Kd moving, 0.25 / 0.3 / ≥ 0.4 rad/s | 6.75 / 6.5 / 6 | 10 | 10 | 5 | 4 | 4 |
+
+Roughly, for J2 at our working poses: 0.03 rad/s ≈ 10 mm/s at the tool, 0.05–0.2 rad/s ≈ 20–80 mm/s,
+0.3 rad/s ≈ 120 mm/s, ≥ 0.45 rad/s ≈ 180 mm/s and faster (depends on pose and direction).
+
+- **J4 Kp 120 at low and common speeds:** J4 sticks and then jumps; the error it builds up before breaking free
+  scales with 1/Kp. Its steady error at 0.05–0.3 rad/s drops 40–50 % against Kp 80, with no extra noise.
+  Back to 80 above 0.45 rad/s.
+- **J1 Kd 10 → 7 while moving (6 at ≥ 0.4 rad/s):** J1 at 150 / 10 amplifies the motor's velocity noise into an
+  audible hum at speed; Kp stays 150 (lowering it makes J1 lag). Hold keeps Kd 10.
+- **J2 / J3 Kd 12 at 0.05–0.2 rad/s:** damps the 2–3 Hz closed-loop resonance that the gear-mesh torque excites at
+  common speeds. Kd 14 or more makes the motors hum; above 0.25 rad/s the extra damping brings nothing.
+- Gains change at most 100 / s (Kp) and 60 / s (Kd), blend in over 0.15 s when a motion starts and back to the hold
+  values over 0.5–0.6 s when it ends.
 
 **The delay.** The motor holds each 8 ms command (zero-order hold, 4 ms on average) and the command
 arrives about 1 ms late over CAN. Shifting the measured positions in time shows that every joint lags

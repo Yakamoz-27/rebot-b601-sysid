@@ -1,7 +1,7 @@
 # XYZ continuous sequence / XYZ 连续序列
 
-<p align="center"><img src="../media/real_xyz_sequence.gif" width="320" alt="Real reBot B601-RS running the enlarged XYZ continuous sequence with steady_ff_v41, background removed"></p>
-<p align="center"><sub>Real arm, enlarged sequence, parameters <code>steady_ff_v41</code> (phone video, background removed with SAM2).
+<p align="center"><img src="../media/real_xyz_sequence.gif" width="360" alt="Real reBot B601-RS running the enlarged XYZ continuous sequence with steady_ff_v41"></p>
+<p align="center"><sub>Real arm, enlarged sequence, parameters <code>steady_ff_v41</code> (our phone video, cropped to follow the arm).
 Full video: <a href="../media/real_xyz_sequence.mp4">media/real_xyz_sequence.mp4</a>.</sub></p>
 
 One continuous, blended demonstration of the tool moving along and around its axes, without stopping between moves:
