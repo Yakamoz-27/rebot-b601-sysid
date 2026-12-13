@@ -81,8 +81,20 @@ PAYLOAD_TEXT = {"ours": "ours = TPU base + wrist camera on the stock gripper, 12
                 "none": "none = stock arm, gripper only"}
 
 
+def sim_rate(traj, dt=0.001):
+    """The simulated plant steps through the trajectory one sample per 1 ms step: resample other rates."""
+    t = np.asarray(traj["t"], float)
+    if abs(float(np.median(np.diff(t))) - dt) < 1e-9:
+        return traj
+    tg = np.arange(0.0, t[-1] + 1e-9, dt)
+    out = {k: np.stack([np.interp(tg, t, np.asarray(traj[k])[:, j]) for j in range(6)], 1) for k in ("q", "v", "a")}
+    out["t"] = tg
+    return out
+
+
 def run_sim(args, nom, traj):
     from plant import MitArmSim
+    traj = sim_rate(traj)
     print("simulation = our arm (stock gripper + TPU base + wrist camera, 127 g)")
     sets = {"start parameters": load_any("b601_rs_start")} if args.params is None else {}
     sets["parameters" if args.params else "our parameters"] = load_any(args.params or "b601_rs_params")

@@ -68,6 +68,23 @@ run.goto(run.start_q, seconds=6); run.disable(); run.save("my_run.npz")
 <p align="center"><img src="media/sim_compare.gif" width="760" alt="MuJoCo 双臂对比动画"></p>
 <p align="center"><sub>MuJoCo 仿真：左边是起点参数，右边是调好的参数，走同一个圆角矩形，速度 15 → 120 mm/s。灰线是规划路径，彩色线是实测末端路径，偏差放大 20 倍。</sub></p>
 
+## 实机 XYZ 连续序列
+
+<p align="center"><img src="media/real_xyz_sequence.gif" width="320" alt="实机 reBot B601-RS 用 steady_ff_v41 跑 XYZ 连续序列，已去除背景"></p>
+<p align="center"><sub>实机放大版序列，参数 <code>steady_ff_v41</code>（手机拍摄，已去除背景；<a href="media/real_xyz_sequence.mp4">MP4</a>）。</sub></p>
+
+末端先沿 X、Y、Z 平移，再绕自身 Y、Z 轴转动，最后在一个倾斜平面里往返。九段动作连成一个整体，中间不停：相邻两段的加减速重叠，转角处是圆角。
+
+在实机上用 `steady_ff_v41` 跑放大版（±200 / 200 / 180 mm，31.6 s），路径偏差 0.79 mm（均方根，B 级），大部分段在 0.3–0.8 mm。
+
+规划器（我们自己写的，第一次上机以来没改过）、两条可以直接运行的轨迹，以及重新生成的方法都在 [xyz_sequence/](xyz_sequence/README.md)。
+
+```bash
+python examples/run_arm.py --traj xyz_sequence/xyz_sequence_standard.npz --sim   # 去掉 --sim 就在真机上跑
+```
+
+这是仓库里最快的动作，关节最高 1.9 rad/s。在真机上跑时，要把周围清空、有人守着，先跑标准尺寸。
+
 ## 复现全部结果（也可以交给 AI 智能体）
 
 ```bash
@@ -98,6 +115,7 @@ python repro/check.py          # 单元测试 + 我们的实机记录 + 仿真�
 | `sim/` | 机械臂 MuJoCo 模型（Seeed 网格）和 MIT 电机仿真：8 ms 零阶保持、CAN 延迟、16 位反馈、摩擦、转子惯量、力矩波纹 |
 | `rebot_sysid/runner.py` | `MitRunner`：125 Hz MIT 控制循环（5.5 ms 指令超前、增益、前馈、估计器、记录），可接真机（`SeeedArm`，官方 SDK）或任何底层；参数和轨迹都可以用你自己的 |
 | `examples/` | `run_arm.py`（一条命令运行，仿真或真机）、演示脚本和辨识脚本 |
+| `xyz_sequence/` | XYZ 连续演示序列：我们的规划器、两条可直接运行的轨迹、重新生成脚本 |
 | `docs/zh/` | [结果与原理](docs/zh/results.md)、[逐步辨识方法](docs/zh/method.md)、[测试集验证](docs/zh/validation.md)、[另一台机械臂能不能直接用这些参数](docs/zh/transfer.md)、[用更多数据学习更准的参数](docs/zh/learning.md) |
 
 ## 我的机械臂能直接用这套参数吗？

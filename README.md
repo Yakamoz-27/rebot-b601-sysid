@@ -98,6 +98,24 @@ low-speed stop-and-go. Everything is measured with the motor encoders only.
 <p align="center"><sub>MuJoCo: start parameters (left) vs tuned parameters (right) on the same rounded rectangle, 15 → 120 mm/s.
 Gray: planned path. Color: measured tool path with its deviation drawn 20× larger.</sub></p>
 
+## XYZ continuous sequence on the real arm
+
+<p align="center"><img src="media/real_xyz_sequence.gif" width="320" alt="Real reBot B601-RS running the XYZ continuous sequence with steady_ff_v41, background removed"></p>
+<p align="center"><sub>Real arm, enlarged sequence, <code>steady_ff_v41</code> (phone video, background removed; <a href="media/real_xyz_sequence.mp4">MP4</a>).</sub></p>
+
+The tool translates along X, Y and Z, rotates about its Y and Z axes and moves in a tilted plane: nine moves blended
+into one motion that never stops (corners are rounded by overlapping the ramps). On the real arm with
+`steady_ff_v41`, the enlarged version (±200 / 200 / 180 mm, 31.6 s) has a path deviation of 0.79 mm RMS (grade B),
+most segments 0.3–0.8 mm. The planner (ours, unchanged since it first ran on the arm), two ready-to-run
+trajectories and how to regenerate them are in [xyz_sequence/](xyz_sequence/README.md).
+
+```bash
+python examples/run_arm.py --traj xyz_sequence/xyz_sequence_standard.npz --sim   # or without --sim on the real arm
+```
+
+This is the fastest motion in the repository (joints up to 1.9 rad/s): on the real arm clear the space, keep someone
+at the arm and start with the standard size.
+
 ## Reproduce everything (also with an AI agent)
 
 ```bash
@@ -126,6 +144,7 @@ Chinese guide for people: [docs/zh/agent_reproduction.md](docs/zh/agent_reproduc
 | `sim/` | MuJoCo model of the arm (Seeed meshes) and a simulated MIT motor: 8 ms zero-order hold, CAN delay, 16-bit feedback, friction, armature, torque ripple |
 | `rebot_sysid/runner.py` | `MitRunner`: the 125 Hz MIT loop (5.5 ms lead, gains, feed-forward, bias estimator, logging) for the real arm (`SeeedArm`, official SDK) or any backend; your own parameters and trajectories welcome |
 | `examples/` | `run_arm.py` (one-command run, sim or real arm), demos and the identification script |
+| `xyz_sequence/` | The continuous XYZ demo sequence: our planner, two ready-to-run trajectories, regeneration script |
 | `docs/zh/` | Full write-up (Chinese): [results and theory](docs/zh/results.md), [step-by-step method](docs/zh/method.md), [held-out test validation](docs/zh/validation.md), [can another arm use these parameters?](docs/zh/transfer.md), [learning from more data](docs/zh/learning.md) |
 
 ## Can I use these parameters on my arm?

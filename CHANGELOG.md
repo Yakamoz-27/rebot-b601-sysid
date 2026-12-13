@@ -4,6 +4,16 @@ Parameters and conclusions are still being updated as the real-arm tuning goes o
 参数和结论会随实机调参继续更新。
 
 
+
+## 2026-12-13 — XYZ continuous sequence / XYZ 连续序列
+
+- `xyz_sequence/`: our sequence planner (unchanged since 2026-10-26), standard and enlarged trajectories, regeneration
+  script (reproduces the standard trajectory within 0.002 deg with Seeed's RS URDF).
+  我们的序列规划器（2026-10-26 以来未改）、标准版和放大版轨迹、重新生成脚本。
+- Real-arm video with the background removed (`media/real_xyz_sequence.*`). 去除背景的实机视频。
+- Fix: `examples/run_arm.py --sim --traj` resamples trajectories to the 1 ms simulation step (5 ms trajectories were
+  played 5x too fast). 修复：仿真前把轨迹重采样到 1 ms（5 ms 轨迹原先被快放 5 倍）。
+
 ## 2026-12-13 — scope / 适用范围
 
 - Scope / 适用范围：the parameters generalise reasonably within the normal workspace and to other B601-RS arms;
