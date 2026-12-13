@@ -2,6 +2,10 @@
 
 **English** | [中文](README_zh.md)
 
+> **Work in progress.** Tuning on the real arm is still going on: parameters and conclusions are
+> updated as new data comes in. Current parameter version: `steady_ff_v34` (2026-12-13), see
+> [CHANGELOG.md](CHANGELOG.md).
+
 Measured parameters, identification tools and real-arm logs for the **Seeed reBot Arm B601-RS**
 (RobStride RS06 / RS00 motors in MIT mode). They take the tool path of our arm from about **1.1 mm**
 to about **0.6 mm** of path deviation (RMS), with joints within **1–2 encoder steps** (0.02–0.04°),
