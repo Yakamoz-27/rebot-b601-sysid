@@ -9,6 +9,8 @@ Each cell: path deviation / steady deviation / jitter / along-path / P95, mm (gr
 | slow X lines 3-20 mm/s, + J2/J3 6th harmonic | 0.69 / 0.54 / 0.35 / 0.21 / 1.31 (B) | 0.60 / 0.50 / 0.26 / 0.20 / 1.15 (B) |
 | common speeds 5-150 mm/s, -> final set | 0.72 / 0.45 / 0.51 / 0.44 / 1.41 (B) | 0.63 / 0.39 / 0.44 / 0.33 / 1.20 (B) |
 | XYZ warm-up up to 350 mm/s, start -> + armature | 1.03 / 0.90 / 0.37 / 1.23 / 2.17 (C) | 0.83 / 0.66 / 0.40 / 0.45 / 1.51 (B) |
+| held-out test:902, 15-150 mm/s, before -> mid-band set (v41 ran second) | 0.69 / 0.48 / 0.44 / 0.45 / 1.35 (B) | 0.53 / 0.42 / 0.27 / 0.33 / 0.99 (B) |
+| held-out test:903, 15-150 mm/s, before -> mid-band set (v41 ran first) | 0.75 / 0.48 / 0.50 / 0.44 / 1.49 (B) | 0.48 / 0.37 / 0.28 / 0.31 / 0.94 (B) |
 
 Per speed band, common-speed trajectory (path / steady / jitter, mm):
 
@@ -23,3 +25,33 @@ Per speed band, common-speed trajectory (path / steady / jitter, mm):
 | 80-150 | cruise | 0.75 | 0.43 | 0.56 | 0.61 | 0.33 | 0.48 |
 | 80-150 | transition | 0.70 | 0.44 | 0.50 | 0.60 | 0.37 | 0.44 |
 | >=150 | cruise | 0.63 | 0.16 | 0.64 | 0.56 | 0.16 | 0.56 |
+
+Per speed band, held-out test:902 (path / steady / jitter, mm):
+
+| band | state | before path | before steady | before jitter | mid-band set path | mid-band set steady | mid-band set jitter |
+|---|---|---|---|---|---|---|---|
+| <15 | cruise | 0.46 | 0.41 | 0.21 | 0.50 | 0.46 | 0.20 |
+| <15 | transition | 0.70 | 0.60 | 0.25 | 0.70 | 0.61 | 0.24 |
+| 15-40 | cruise | 0.65 | 0.48 | 0.39 | 0.40 | 0.31 | 0.24 |
+| 15-40 | transition | 0.74 | 0.56 | 0.38 | 0.58 | 0.46 | 0.28 |
+| 40-80 | cruise | 0.65 | 0.34 | 0.54 | 0.45 | 0.32 | 0.30 |
+| 40-80 | transition | 0.81 | 0.53 | 0.49 | 0.56 | 0.42 | 0.30 |
+| 80-150 | cruise | 0.64 | 0.39 | 0.51 | 0.48 | 0.38 | 0.26 |
+| 80-150 | transition | 0.69 | 0.51 | 0.50 | 0.54 | 0.47 | 0.26 |
+| >=150 | cruise | 0.49 | 0.19 | 0.47 | 0.28 | 0.18 | 0.20 |
+| >=150 | transition | 0.40 | 0.15 | 0.46 | 0.35 | 0.23 | 0.20 |
+
+Per speed band, held-out test:903 (path / steady / jitter, mm):
+
+| band | state | before path | before steady | before jitter | mid-band set path | mid-band set steady | mid-band set jitter |
+|---|---|---|---|---|---|---|---|
+| <15 | cruise | 0.50 | 0.36 | 0.28 | 0.37 | 0.25 | 0.27 |
+| <15 | transition | 0.66 | 0.56 | 0.26 | 0.55 | 0.46 | 0.23 |
+| 15-40 | cruise | 0.69 | 0.39 | 0.48 | 0.40 | 0.28 | 0.27 |
+| 15-40 | transition | 0.83 | 0.55 | 0.46 | 0.50 | 0.37 | 0.28 |
+| 40-80 | cruise | 0.68 | 0.36 | 0.59 | 0.42 | 0.31 | 0.28 |
+| 40-80 | transition | 0.81 | 0.53 | 0.55 | 0.52 | 0.42 | 0.28 |
+| 80-150 | cruise | 0.74 | 0.46 | 0.59 | 0.49 | 0.41 | 0.25 |
+| 80-150 | transition | 0.82 | 0.58 | 0.52 | 0.61 | 0.49 | 0.30 |
+| >=150 | cruise | 1.20 | 0.55 | 0.80 | 0.47 | 0.26 | 0.36 |
+| >=150 | transition | 0.96 | 0.69 | 0.42 | 0.41 | 0.32 | 0.32 |

@@ -9,6 +9,9 @@ project identifies and compensates:
   * motor torque ripple: harmonics of the electrical angle (126 / 140 cycles per turn); the 6th
     harmonic of J2/J3 grows with the load torque (~1.7 % of it)
   * gravity differs from the nominal model by a scale and a constant (current-sensor offset)
+  * gear-mesh periods (J2/J3 96 per output turn + 2nd harmonic, J4 108 / 240) and a slow J2
+    position-dependent torque, partly flipping with the direction of motion (identified 2026-12-13;
+    present at every speed here, the tuned set compensates them only in the mid speed band)
 
 The "true" plant numbers are the values identified on the real arm (TRUTH below). They are used
 here to show mechanisms; the measured results on the real arm are in docs/.
@@ -26,7 +29,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 from model import Nominal, joint_ids, make_xml  # noqa: E402
 from rebot_sysid import load_params  # noqa: E402
-from rebot_sysid.feedforward import FeedForward  # noqa: E402
+from rebot_sysid.feedforward import FeedForward, GearRipple  # noqa: E402
 
 STEP = 8 * np.pi / 65536
 TORQUE_LIMIT = np.array([36, 36, 36, 14, 14, 14], float)
@@ -53,6 +56,8 @@ def make_truth():
         g_scale=np.array(p["gravity_ff_scale"]),
         g_offset=np.array(p["gravity_ff_offset_nm"]),
         ripple=rip, h6=h6, h6_ratio=0.017,
+        # the identified gear / position terms act at every speed on the real arm (weight 1 everywhere)
+        gear=GearRipple([dict(e, weight=[1.0] * len(e["weight"])) for e in p.get("gear_ripple", [])]),
         vel_noise=0.01, transport_s=0.0009, period_s=0.008)
 
 
@@ -77,6 +82,8 @@ class MitArmSim:
         for j, (c, s) in self.T["h6"].items():
             ang = 6 * (126.0 if j < 3 else 140.0) * q[j]
             tau[j] -= self.T["h6_ratio"] * abs(g[j]) * (c * np.cos(ang) + s * np.sin(ang))
+        if self.T.get("gear") is not None:
+            tau -= self.T["gear"].torque(q, np.zeros(6), v)       # direction from the true velocity
         return tau
 
     def run(self, traj, params, lead_s=0.0055, use_vdes=True, hold_s=1.0, record_true=True):

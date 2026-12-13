@@ -1,7 +1,8 @@
 # Real-arm logs
 
-10 runs on our reBot B601-RS (gripper + wrist camera + TPU base, 127 g), paired before / after on the
-same trajectory. One row every 8 ms (one MIT command). `index.json` lists the files and what changed.
+14 runs on our reBot B601-RS (gripper + wrist camera + TPU base, 127 g), paired before / after on the
+same trajectory. `test902_*` / `test903_*` are two held-out test trajectories (workspace positions never used for
+tuning), each run with the set before the mid-band work (v34) and with v41, in opposite order. One row every 8 ms (one MIT command). `index.json` lists the files and what changed.
 
 | field | unit | meaning |
 |---|---|---|

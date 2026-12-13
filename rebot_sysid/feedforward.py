@@ -9,7 +9,9 @@ and this module computes Kp, Kd and tau_ff for one command from the planned refe
   tau_ff = s * g(q_ref) + c                        gravity: scale + constant offset
          + [M qdd + C qd](ref) + armature * a_ref  rigid-body inertia + reflected rotor inertia
          + [Fc + (Fs - Fc) exp(-(v/vs)^2)] tanh(v/w) + b v,   v = v_ref   Stribeck + viscous
-         + ripple(q_meas + v_meas * lead)          motor torque ripple (electrical angle harmonics)
+         + ripple(q_meas + v_meas * lead)          motor torque ripple (electrical angle harmonics),
+                                                   1st harmonic scaled by motor temperature (mid band)
+         + gear(q_meas + v_meas * lead, v_ref)     mid-band gear-period and position terms (GearRipple)
          + spring(q_ref)                           optional cable spring
          + slow_bias(v_ref)                        slow online estimator (SlowBias)
 
@@ -64,14 +66,30 @@ class GainSchedule:
 
 class Ripple:
     """Motor torque-ripple compensation: sum_k c_k cos(k N theta) + s_k sin(k N theta) per joint,
-    theta = q_meas + v_meas * lead_s. Optional per-entry speed_gain / load_gain schedules."""
+    theta = q_meas + v_meas * lead_s. Optional per-entry speed_gain / load_gain schedules, and
+    temp_gain: inside the mid speed band the listed harmonics scale by 1 + w(|v_ref|) * alpha * (T - t0),
+    clipped to 0.6-1.5, T = that joint's motor temperature (the 1st-harmonic residual follows temperature:
+    J2 r = +0.92 over 34 runs). Without a temperature the factor is 1."""
 
     def __init__(self, entries):
         self.entries = []
         for e in entries or ():
             h = np.asarray(e["terms"], float).reshape(-1, 3)
             self.entries.append((int(e["joint"]), float(e["cycles_per_rev"]), float(e.get("lead_s", 0.0)), h,
-                                 e.get("speed_gain"), e.get("load_gain")))
+                                 e.get("speed_gain"), e.get("load_gain"), e.get("temp_gain")))
+
+    @staticmethod
+    def _temp(h, cfg, speed, temp):
+        f = np.ones(len(h))
+        if not cfg or speed is None or temp is None or not np.isfinite(temp):
+            return f
+        w = float(np.interp(abs(speed), cfg["speeds_rad_s"], cfg["weight"]))
+        m = float(np.clip(1.0 + w * float(cfg["alpha_per_c"]) * (float(temp) - float(cfg["t0_c"])), 0.6, 1.5))
+        sel = set(int(k) for k in cfg["harmonics"])
+        for i, k in enumerate(h[:, 0]):
+            if int(k) in sel:
+                f[i] = m
+        return f
 
     @staticmethod
     def _factor(h, cfg, kind, speed, gravity):
@@ -84,21 +102,72 @@ class Ripple:
         else:
             if gravity is None:
                 return f
-            m = (1.0 - x) + x * min(abs(gravity) / float(cfg.get("ref_nm", 1.0)), 2.0)
+            m = (1.0 - x) + x * min(float(cfg.get("offset", 0.0)) + abs(gravity) / float(cfg.get("ref_nm", 1.0)), 2.5)
         sel = set(int(k) for k in cfg["harmonics"])
         for i, k in enumerate(h[:, 0]):
             if int(k) in sel:
                 f[i] = m
         return f
 
-    def torque(self, q, v, v_ref=None, gravity=None):
+    def torque(self, q, v, v_ref=None, gravity=None, temps=None):
         tau = np.zeros(6)
-        for j, n, lead, h, sg, lg in self.entries:
+        for j, n, lead, h, sg, lg, tg in self.entries:
             ang = h[:, 0] * n * (q[j] + v[j] * lead)
             spd = None if v_ref is None else v_ref[j]
-            f = self._factor(h, sg, "gain", spd, None) * self._factor(h, lg, "load", spd,
-                                                                       None if gravity is None else gravity[j])
+            f = (self._factor(h, sg, "gain", spd, None)
+                 * self._factor(h, lg, "load", spd, None if gravity is None else gravity[j])
+                 * self._temp(h, tg, spd, None if temps is None else temps[j]))
             tau[j] += float(np.sum(f * (h[:, 1] * np.cos(ang) + h[:, 2] * np.sin(ang))))
+        return tau
+
+
+class GearRipple:
+    """Mid-band angle-periodic terms (2026-12-13): gear-mesh periods (J2/J3 96 per output revolution and
+    its 2nd harmonic, J4 108 and 240) and a low-order J2 position map (cycles_per_rev 1).
+
+      tau = w(|v_ref|) * win(theta) * (const + tanh(v_ref/0.01) dir_const
+                                       + sum c cos(k N theta) + s sin(k N theta)
+                                       + tanh(v_ref/0.01) * sum c' cos(k N theta) + s' sin(k N theta))
+      theta = q_meas + v_meas * lead_s
+
+    terms = the part that does not depend on direction, dir_terms = the part that flips with the planned
+    direction (position-dependent friction). w is interpolated over the joint's |planned speed| and is 0
+    at the first and last speed, so nothing changes outside the band. q_window [lo, hi] fades the entry to
+    0 within 0.1 rad outside the identified range (no extrapolation)."""
+
+    SMOOTH = 0.01
+    FADE = 0.1
+
+    def __init__(self, entries):
+        self.entries = []
+        for e in entries or ():
+            terms = np.asarray(e.get("terms") or np.zeros((0, 3)), float).reshape(-1, 3)
+            dterms = np.asarray(e.get("dir_terms") or np.zeros((0, 3)), float).reshape(-1, 3)
+            self.entries.append(dict(j=int(e["joint"]), n=float(e["cycles_per_rev"]), lead=float(e.get("lead_s", 0.0)),
+                                     terms=terms, dterms=dterms, const=float(e.get("const", 0.0)),
+                                     dconst=float(e.get("dir_const", 0.0)), win=e.get("q_window"),
+                                     sp=np.asarray(e["speeds_rad_s"], float), w=np.asarray(e["weight"], float)))
+
+    def torque(self, q, v, v_ref):
+        tau = np.zeros(6)
+        if v_ref is None:
+            return tau
+        for e in self.entries:
+            j = e["j"]
+            wt = float(np.interp(abs(v_ref[j]), e["sp"], e["w"]))
+            th = q[j] + v[j] * e["lead"]
+            if e["win"] is not None:
+                lo, hi = e["win"]
+                wt *= float(np.clip(min(th - (lo - self.FADE), (hi + self.FADE) - th) / self.FADE, 0.0, 1.0))
+            if wt <= 0.0:
+                continue
+            d = np.tanh(v_ref[j] / self.SMOOTH)
+            x = e["const"] + d * e["dconst"]
+            for h, scale in ((e["terms"], 1.0), (e["dterms"], d)):
+                if len(h):
+                    a = h[:, 0] * e["n"] * th
+                    x += scale * float(np.sum(h[:, 1] * np.cos(a) + h[:, 2] * np.sin(a)))
+            tau[j] += wt * x
         return tau
 
 
@@ -168,6 +237,7 @@ class FeedForward:
         self.inertia = float(p.get("inertia_ff", 1.0))
         self.arm = _vec(p.get("armature_kgm2"))
         self.ripple = Ripple(p.get("ripple"))
+        self.gear = GearRipple(p.get("gear_ripple"))
         sp = p.get("joint_spring") or {}
         self.sk, self.sq0, self.slim = _vec(sp.get("k_nm_per_rad")), _vec(sp.get("q0_rad")), _vec(sp.get("limit_nm"))
         self.bias = SlowBias(p["slow_bias"]) if p.get("slow_bias") else None
@@ -176,14 +246,16 @@ class FeedForward:
         level = self.fc + (self.fs - self.fc) * np.exp(-(v / self.vs) ** 2)
         return level * np.tanh(v / self.w) + self.b * v
 
-    def command(self, q_ref, v_ref, a_ref, q_meas, v_meas, moving=True):
-        """Return (kp, kd, v_des, tau_ff, parts) for references already sampled at t + lead."""
+    def command(self, q_ref, v_ref, a_ref, q_meas, v_meas, moving=True, temps=None):
+        """Return (kp, kd, v_des, tau_ff, parts) for references already sampled at t + lead.
+        temps: optional motor temperatures (deg C) for the ripple temp_gain; None = no correction."""
         g = self.dyn.gravity(q_ref)
         parts = {"gravity": self.g_scale * g + self.g_off}
         if moving:
             parts["inertia"] = self.inertia * (self.dyn.inverse(q_ref, v_ref, a_ref) - g) + self.arm * a_ref
             parts["friction"] = self.friction(v_ref)
-        parts["ripple"] = self.ripple.torque(q_meas, v_meas, v_ref if moving else None, g)
+        parts["ripple"] = self.ripple.torque(q_meas, v_meas, v_ref if moving else None, g, temps)
+        parts["gear"] = self.gear.torque(q_meas, v_meas, v_ref if moving else None)
         parts["spring"] = np.clip(self.sk * (q_ref - self.sq0), -self.slim, self.slim)
         if self.bias is not None:
             parts["slow_bias"] = self.bias.torque(v_ref)

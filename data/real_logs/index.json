@@ -71,6 +71,34 @@
    "description": "same sequence, armature + reduced high-speed viscous",
    "samples": 2802,
    "seconds": 22.7
+  },
+  {
+   "file": "test902_v34.npz",
+   "params": "params/steady_ff_v34.json",
+   "description": "held-out test trajectory test:902 (test workspace positions, 15-150 mm/s, no horizontal tool), before the mid-band work (run first)",
+   "samples": 26160,
+   "seconds": 211.7
+  },
+  {
+   "file": "test902_v41.npz",
+   "params": "params/steady_ff_v41.json",
+   "description": "same trajectory, mid-band set v41 (run second, motors warmer)",
+   "samples": 26133,
+   "seconds": 211.7
+  },
+  {
+   "file": "test903_v41.npz",
+   "params": "params/steady_ff_v41.json",
+   "description": "held-out test trajectory test:903, mid-band set v41 (run first)",
+   "samples": 25968,
+   "seconds": 210.5
+  },
+  {
+   "file": "test903_v34.npz",
+   "params": "params/steady_ff_v34.json",
+   "description": "same trajectory, before the mid-band work (run second, J3 up to 65 C)",
+   "samples": 25949,
+   "seconds": 210.5
   }
  ]
 }

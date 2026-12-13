@@ -3,13 +3,14 @@
 **English** | [中文](README_zh.md)
 
 > **Work in progress.** Tuning on the real arm is still going on: parameters and conclusions are
-> updated as new data comes in. Current parameter version: `steady_ff_v34` (2026-12-13), see
+> updated as new data comes in. Current parameter version: `steady_ff_v41` (2026-12-13), see
 > [CHANGELOG.md](CHANGELOG.md).
 
 Measured parameters, identification tools and real-arm logs for the **Seeed reBot Arm B601-RS**
 (RobStride RS06 / RS00 motors in MIT mode). They take the tool path of our arm from about **1.1 mm**
-to about **0.6 mm** of path deviation (RMS), with joints within **1–2 encoder steps** (0.02–0.04°),
-and remove the low-speed stop-and-go. Everything is measured with the motor encoders only.
+to about **0.5 mm** of path deviation (RMS) on trajectories never used for tuning, with joints within
+**1–2 encoder steps** (0.02–0.04°), halve the jitter at the common speeds (15–150 mm/s) and remove the
+low-speed stop-and-go. Everything is measured with the motor encoders only.
 
 <p align="center"><img src="media/sim_compare.gif" width="760" alt="Side-by-side MuJoCo animation: start parameters vs tuned parameters on a rounded rectangle at 15 to 120 mm/s, deviation drawn 20x"></p>
 <p align="center"><sub>MuJoCo: start parameters (left) vs tuned parameters (right) on the same rounded rectangle, 15 → 120 mm/s.
@@ -19,16 +20,16 @@ Gray: planned path. Color: measured tool path with its deviation drawn 20× larg
 
 | | |
 |---|---|
-| `params/b601_rs_params.json` | Our full tuned parameter set: speed-scheduled Kp/Kd, gravity, Stribeck friction, viscous, rotor inertia (armature), motor torque-ripple harmonics, slow online bias estimator |
-| `rebot_sysid/` | Small numpy library: feed-forward + gain schedule + bias estimator (`feedforward.py`), identification from run logs (`ident.py`), encoder-based path metrics (`metrics.py`), per-window dataset and bootstrap uncertainty (`dataset.py`) |
-| `data/real_logs/` | 10 real runs (8 ms command / feedback streams), paired before / after on the same trajectories |
+| `params/b601_rs_params.json` | Our full tuned parameter set: speed-scheduled Kp/Kd, gravity, Stribeck friction, viscous, rotor inertia (armature), motor torque-ripple harmonics (1st harmonic scaled by motor temperature at mid speed), gear-mesh period and J2 position terms for the mid speed band, slow online bias estimator |
+| `rebot_sysid/` | Small numpy library: feed-forward + gain schedule + bias estimator (`feedforward.py`, incl. `GearRipple`), identification from run logs (`ident.py`), encoder-based path metrics (`metrics.py`), per-window dataset and bootstrap uncertainty (`dataset.py`) |
+| `data/real_logs/` | 14 real runs (8 ms command / feedback streams), paired before / after on the same trajectories, incl. 2 held-out test trajectories |
 | `sim/` | MuJoCo model of the arm (Seeed meshes) and a simulated MIT motor: 8 ms zero-order hold, CAN delay, 16-bit feedback, friction, armature, torque ripple |
 | `examples/` | Demos and the identification script |
-| `docs/zh/` | Full write-up (Chinese): [results and theory](docs/zh/results.md), [step-by-step method](docs/zh/method.md), [can another arm use these parameters?](docs/zh/transfer.md), [learning from more data](docs/zh/learning.md) |
+| `docs/zh/` | Full write-up (Chinese): [results and theory](docs/zh/results.md), [step-by-step method](docs/zh/method.md), [held-out test validation](docs/zh/validation.md), [can another arm use these parameters?](docs/zh/transfer.md), [learning from more data](docs/zh/learning.md) |
 
 ## Can I use these parameters on my arm?
 
-Mostly yes, **except three things you must identify on your own arm**:
+Mostly yes, **except a few things you must identify on your own arm**:
 
 - ✅ Gains and speed tables, rotor inertia, viscous friction, Stribeck shape, slow-bias settings,
   the 126 / 140 ripple cycles per turn, the 5.5 ms command lead (at 125 Hz). These depend on the
@@ -37,6 +38,11 @@ Mostly yes, **except three things you must identify on your own arm**:
 - ❌ **Torque-ripple amplitudes and phases** (`ripple[].terms`). The phase is relative to where *your*
   joint zero sits on the motor's electrical angle: 0.5° of zero placement is 63° of phase. A ripple
   compensation in the wrong phase doubles the ripple. Set `"ripple": []` and identify your own.
+- ❌ **Gear-mesh and position terms** (`gear_ripple`: J2/J3 96 per turn and its 2nd harmonic, J4 108 / 240,
+  the slow J2 position map). Their phase depends on where the gear mesh sits relative to your joint zero,
+  exactly like the ripple. Set `"gear_ripple": []` and identify your own (method in docs/zh/method.md).
+- ⚠️ The temperature slope of the 1st-harmonic ripple (`ripple[].temp_gain`) is probably a drive
+  property, but it was measured on our motors only; check it with runs at different temperatures.
 - ❌ Gravity constant offsets (current-sensor offsets, cables): set them to 0 and identify.
 - ❌ End-effector payload (ours: 127 g gripper + wrist camera + TPU base): one static run with your
   own end effector. Our J1 cable spring (`joint_spring`): set it to 0.
@@ -69,6 +75,7 @@ Use the feed-forward in your own MIT loop:
 from rebot_sysid import FeedForward, load_params
 ff = FeedForward(load_params("b601_rs_params"), dyn)     # dyn.gravity(q), dyn.inverse(q, v, a)
 kp, kd, v_des, tau_ff, parts = ff.command(q_ref, v_ref, a_ref, q_meas, v_meas)   # refs sampled 5.5 ms ahead
+# optional: temps=motor temperatures (deg C) for the temperature-scaled ripple; without them the factor is 1
 ```
 
 Simulation demos (MuJoCo):
@@ -84,7 +91,7 @@ python examples/real_figures.py                      # real-arm figures from dat
 | Tool speed | Problem (root cause) | What fixed it |
 |---|---|---|
 | **Low**, < 15 mm/s | Motor torque ripple repeats with the electrical angle and makes joints stop and go: the 1st harmonic on J5/J6, the 6th harmonic on J2/J3 (about 1.7 % of the load torque). Static friction stick-slip. J4 too soft, so it sticks and then jumps | Re-identify the ripple correctly (J6 compensation 0.175 → 0.029 N·m, J5 0 → 0.068). Compensate the 6th harmonic on J2/J3. Friction direction blend 0.01 → 0.003 rad/s. J4 Kp 120 below 0.3 rad/s. Slow online bias estimator |
-| **Common**, 15–150 mm/s | Torque the feed-forward does not supply is pushed back by the position loop as a steady error (error = missing torque ÷ Kp): viscous friction missing, gravity offsets, Coulomb mismatch. The bias estimator learned on the command that is sampled ahead and pushed joints ahead | Fit gravity scale + offset, Coulomb, viscous on all runs, weighting every speed band equally. Raise stiffness (J1 Kp 80 → 150, J4–J6 50 → 80). Align the estimator with the 5.5 ms lead |
+| **Common**, 15–150 mm/s | Torque the feed-forward does not supply is pushed back by the position loop as a steady error (error = missing torque ÷ Kp): viscous friction missing, gravity offsets, Coulomb mismatch. The bias estimator learned on the command that is sampled ahead and pushed joints ahead. **Most of the jitter comes from the gearbox**: a torque that repeats 96 times per output turn on J2/J3 (plus its 2nd harmonic) and 108 / 240 times on J4, partly flipping with the direction of motion, and it is excited near the 2–3 Hz closed-loop resonance of J2/J3. J2 also needs a slowly varying, position-dependent torque. The 1st-harmonic motor ripple grows with motor temperature | Fit gravity scale + offset, Coulomb, viscous on all runs, weighting every speed band equally. Raise stiffness (J1 Kp 80 → 150, J4–J6 50 → 80). Align the estimator with the 5.5 ms lead. Then, **only inside this band**: compensate the gear-mesh periods (identified per direction, inertia included), a low-order J2 position map, the 1st-harmonic ripple scaled by motor temperature, and J2/J3 Kd 10 → 12 at 0.05–0.2 rad/s |
 | **High**, 150–350 mm/s | No rotor inertia (armature) in the URDF. Viscous too high at speed. J1 hum at high gain. The drive gives less torque at high speed | Armature feed-forward (0.10 / 0.15 / 0.12 / 0.05 / 0.03 / 0.04 kg·m², used at 0.8×). Viscous × 0.8. J1 Kd 7 / 6 while moving. 5.5 ms command lead |
 
 **The delay.** The motor holds each 8 ms command (zero-order hold, 4 ms on average) and the command
@@ -96,7 +103,14 @@ joints ahead.
 
 **The parameter rule.** Physical feed-forward (gravity, friction, viscous, armature, ripple) acts at
 all speeds and must not get worse in any speed band. Gains are looked up from each joint's own
-planned speed, act only inside their band, and the hold uses the base values.
+planned speed, act only inside their band, and the hold uses the base values. The mid-band additions
+(gear terms, J2 position map, temperature-scaled ripple, Kd 12) are weighted by each joint's planned
+speed and are exactly zero below 0.02 and above 0.4 rad/s, so the validated low and high speed
+behaviour does not change.
+
+**What did not work.** Scaling the 6th-harmonic ripple at mid speed: at 10–40 Hz the arm's inertia
+filters it, a larger compensation did not change the measured residual (0.107 → 0.096 N·m for twice
+the torque), and its effect on position is below half an encoder step.
 
 ## Learning from more data
 
@@ -127,9 +141,28 @@ steady deviation / jitter, mm, RMS ([full table](media/real_results.md)):
 | Common speeds 5–150 mm/s, → final set | 0.72 / 0.45 / 0.51 | 0.63 / 0.39 / 0.44 |
 | XYZ warm-up up to 350 mm/s, start → + armature | 1.03 / 0.90 / 0.37 (C) | 0.83 / 0.66 / 0.40 (B) |
 
-Over all of our runs: path deviation about 1.1 → 0.6 mm, steady deviation 1.0 → 0.3–0.5 mm,
+Before the mid-band work, over all of our runs: path deviation about 1.1 → 0.6 mm, steady deviation 1.0 → 0.3–0.5 mm,
 worst 5 % of the time 2–4 → 1.0–1.5 mm, joint steady error 3–21 → 1–2 encoder steps. Every speed band
-is now grade B (A: path ≤ 0.5, steady ≤ 0.3, P95 ≤ 1.0 mm).
+was grade B (A: path ≤ 0.5, steady ≤ 0.3, P95 ≤ 1.0 mm).
+
+### Common speeds on held-out test trajectories (mid-band work, 2026-12-13)
+
+Two random trajectories at **test workspace positions never used for tuning or identification**
+(15–150 mm/s for 90 % of the time, no horizontal tool orientation, all six joints moving), each run
+once with the set before the mid-band work (`steady_ff_v34`) and once with `steady_ff_v41`, in opposite
+order on the two trajectories so that motor heating does not favour one set:
+
+| Trajectory | Before (v34) | Mid-band set (v41) |
+|---|---|---|
+| test:902 (v41 ran second, warmer) | 0.69 / 0.48 / 0.44, P95 1.35 | **0.53 / 0.42 / 0.27, P95 0.99** |
+| test:903 (v41 ran first) | 0.75 / 0.48 / 0.50, P95 1.49 | **0.48 / 0.37 / 0.28, P95 0.94** |
+
+In all 12 mid-band cells: path deviation −20 to −46 %, jitter −26 to −56 %, steady deviation −5 to −35 %.
+Motor high-frequency torque (noise) J2/J3 0.15–0.16 → 0.17 N·m. Two cells reach grade A; the rest
+miss A only on the steady deviation (0.31–0.49 mm), mostly from J2. The ≥ 150 mm/s difference on
+test:903 is partly heat: v34 ran second there with J3 at 65 °C. Details: [docs/zh/validation.md](docs/zh/validation.md).
+
+<p align="center"><img src="media/real_midband.png" width="900" alt="Real arm, held-out test trajectories: path, steady deviation and jitter per speed band before and after the mid-band work; J3 error at mid speed with and without the gear-mesh compensation"></p>
 
 <p align="center"><img src="media/real_low_speed.png" width="820" alt="Real arm: J6 stop-and-go before and after ripple re-identification; J3 6th-harmonic jitter before and after compensation"></p>
 <p align="center"><img src="media/real_bands.png" width="900" alt="Real arm: path and steady deviation per speed band, before and after"></p>
@@ -138,7 +171,10 @@ is now grade B (A: path ≤ 0.5, steady ≤ 0.3, P95 ≤ 1.0 mm).
 
 The simulated plant uses the effects identified on the real arm, so it shows the mechanisms one at a
 time. It has no link elasticity, temperature drift or real stiction, so its errors are smaller than
-on the real arm. Use the real-arm numbers above for expectations.
+on the real arm. Use the real-arm numbers above for expectations. Since 2026-12-13 the plant also has
+the gear-mesh and J2 position torques at every speed; the tuned set compensates them only in the mid
+band (as on the real arm) and the identification script does not identify them, which is why the
+simulated "identified" and "tuned" errors are a little larger than in v0.1.
 
 | | |
 |---|---|
@@ -164,7 +200,8 @@ The 16-bit feedback is 0.022° per step, about 0.2 mm at the tool, so grade A is
 ## Safety
 
 These parameters were used on one arm with a 127 g end effector, inside joint limits with 10° margin
-and a tracking-error guard. Start slowly, keep a hand on the power switch, and do not use our ripple
+and a tracking-error check (on our arm joint errors over 0.06 rad are logged for analysis and over 20°
+stop the run, followed by a slow return to zero). Start slowly, keep a hand on the power switch, and do not use our ripple
 terms or gravity offsets on another arm (see above).
 
 ## License

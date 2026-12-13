@@ -3,12 +3,35 @@
 Parameters and conclusions are still being updated as the real-arm tuning goes on.
 参数和结论会随实机调参继续更新。
 
+## 2026-12-13 — v0.2 (private, work in progress): common speeds 15–150 mm/s
+
+- Parameters / 参数：`steady_ff_v41`（`params/b601_rs_params.json`）. All additions act only inside the mid speed band
+  (weighted by each joint's planned speed, zero below 0.02 and above 0.4 rad/s); low and high speed behaviour is unchanged.
+  新增各项只在中速段生效（按关节计划转速加权，0.02 rad/s 以下和 0.4 rad/s 以上为 0），低速和高速不变。
+  - 1st-harmonic ripple scaled by motor temperature (`ripple[].temp_gain`). 一次波纹按电机温度修正。
+  - J2/J3 Kd 10 → 12 at 0.05–0.2 rad/s. J2/J3 在 0.05–0.2 rad/s 时 Kd 12。
+  - Gear-mesh periods, per direction (`gear_ripple`): J2/J3 96 per output turn (+ 192 on J3), J4 108 and 240.
+    齿轮啮合周期补偿（正反转分开）。
+  - Low-order J2 position map (`gear_ripple`, 1 per turn, angle window). J2 低阶位置补偿。
+- Code / 代码：`rebot_sysid.GearRipple`, `Ripple` temp_gain, `FeedForward.command(..., temps=)`; same numbers as the
+  controller running on the arm. The simulated plant now also has the gear-mesh and J2 position torques.
+  与机械臂上运行的控制器结果一致；仿真对象也加入了这些力矩。
+- Data / 数据：4 runs on 2 held-out test trajectories (`test902_*`, `test903_*`), figure `media/real_midband.png`,
+  [docs/zh/validation.md](docs/zh/validation.md).
+- Results / 结果（held-out test trajectories / 测试轨迹）：path 0.69–0.75 → 0.48–0.53 mm, jitter 0.44–0.50 → 0.27–0.28 mm,
+  P95 1.35–1.49 → 0.94–0.99 mm; all 12 mid-band cells better (path −20 to −46 %, jitter −26 to −56 %).
+- Conclusions / 结论：
+  - Most mid-speed jitter comes from gear-mesh torques (J3: 49–57 % of its error in one direction), amplified by the
+    2–3 Hz closed-loop resonance of J2/J3. 中速抖动主要来自齿轮啮合周期力矩，被 J2/J3 的 2–3 Hz 闭环共振放大。
+  - The 6th-harmonic ripple is not a lever at mid speed: at 10–40 Hz the arm's inertia filters it.
+    中速段的 6 次谐波被手臂惯量滤掉，不是有效手段。
+  - Remaining gap to grade A: steady deviation, mostly J2, depending on pose / load. 离 A 级差在稳定偏差，主要是 J2。
+
 ## 2026-12-13 — v0.1 (private, work in progress)
 
 - Parameters / 参数：`steady_ff_v34`（`params/b601_rs_params.json`）。
 - Conclusions / 结论：
   - J2 1st-harmonic ripple residual follows motor temperature (r = +0.92 over 34 runs), not speed.
     J2 一次谐波剩余随电机温度变化（34 次运行 r = +0.92），不是随转速。
-  - J2/J3 6th harmonic grows with load torque; mid-speed form still being identified.
-    J2/J3 6 次谐波随负载增大，中速段的形式还在辨识。
+  - J2/J3 6th harmonic grows with load torque (low speed). J2/J3 6 次谐波随负载增大（低速）。
 - Tools, real logs, MuJoCo demos, learning curve. 工具、实机记录、MuJoCo 演示、学习曲线。

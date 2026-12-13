@@ -2,7 +2,7 @@
 import json
 import os
 
-from .feedforward import COMMAND_LEAD_S, STEP_RAD, FeedForward, GainSchedule, Ripple, SlowBias  # noqa: F401
+from .feedforward import COMMAND_LEAD_S, STEP_RAD, FeedForward, GainSchedule, GearRipple, Ripple, SlowBias  # noqa: F401
 
 PARAMS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "params")
 
