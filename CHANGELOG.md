@@ -3,6 +3,15 @@
 Parameters and conclusions are still being updated as the real-arm tuning goes on.
 参数和结论会随实机调参继续更新。
 
+
+## 2026-12-13 — scope note / 适用范围说明
+
+- The parameters are tuned for our own project's workspace and motions, not yet global (README "Scope").
+  参数只针对我们自己项目的工作空间和动作调过，还不是全局的（见 README"适用范围"）。
+- Evidence / 依据：enlarged XYZ sequence with `steady_ff_v41` — whole sequence 0.79 mm (B); at the far end of the
+  200 mm X stroke (J2 116–121°, outside the tuned range) a 4.3 mm transient. `media/real_xyz_large.png`.
+  放大版 XYZ 序列：整体 0.79 mm（B 级），X 平移远端（J2 116–121°，超出调参范围）瞬间偏离 4.3 mm。
+
 ## 2026-12-13 — v0.3 (private, work in progress): run it with one command
 
 - `examples/run_arm.py`: one command to run a parameter set, in MuJoCo (`--sim`) or on a real arm through the

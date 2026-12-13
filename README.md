@@ -6,6 +6,18 @@
 > updated as new data comes in. Current parameter version: `steady_ff_v41` (2026-12-13), see
 > [CHANGELOG.md](CHANGELOG.md).
 
+> [!NOTE]
+> **Scope: tuned for our own project, not yet global.** Everything here was identified and tuned on one arm
+> (ours, 127 g end effector) in the part of the workspace our project uses: tool in front of the robot at
+> z ≈ 0.2–0.55 m, random trajectories at 5–200 mm/s, J2 ≈ 0.6–1.9 rad, motor temperatures 30–65 °C.
+> Outside that range the parameters extrapolate. Example: an enlarged XYZ demo sequence (translations
+> 200 / 200 / 180 mm) stretches J2 to 116–121° at the far end of the X stroke; there the tool briefly
+> deviates 4.3 mm, while the rest of the sequence stays at 0.3–0.8 mm ([figure](media/real_xyz_large.png)).
+> Some terms are local by design (the J2 position map acts only for J2 in 0.59–1.89 rad). Making it global
+> needs more data: the whole workspace and pose range (far reach, high / low, J1 turned, all tool
+> orientations), other payloads, the full temperature range and more than one arm, refitted with the same
+> tools ([docs/zh/learning.md](docs/zh/learning.md)).
+
 > [!IMPORTANT]
 > **Why the reBot B601-RS shakes and misses its path, and what fixes it** (all measured on the real arm with the motor encoders)
 >
