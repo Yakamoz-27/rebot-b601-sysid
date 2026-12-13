@@ -5,6 +5,8 @@
   python examples/run_arm.py --params my_params.json   # your own parameter file (same keys, any values)
   python examples/run_arm.py --traj my_traj.csv        # your own joint trajectory: columns t,q1..q6 (s, rad)
                                                        #   optional v1..v6, a1..a6; or .npz with t, q[, v, a]
+  python examples/run_arm.py --payload none           # stock arm: gripper only (ours has a TPU base + wrist camera)
+  python examples/run_arm.py --payload 0.2,-0.1,0,0    # your own end payload: kg, centre of mass x,y,z (m, gripper_end)
   python examples/run_arm.py --hw rebotarm_rs.yaml     # hardware config of the official Seeed SDK
 
 Real arm: needs the official Seeed SDK (github.com/Seeed-Projects/reBotArm_control_py, with motorbridge) and the
@@ -75,8 +77,13 @@ def report(nom, t, q_cmd, v_ref, q_meas, title):
     return sc
 
 
+PAYLOAD_TEXT = {"ours": "ours = TPU base + wrist camera on the stock gripper, 127 g (the parameters were identified with it)",
+                "none": "none = stock arm, gripper only"}
+
+
 def run_sim(args, nom, traj):
     from plant import MitArmSim
+    print("simulation = our arm (stock gripper + TPU base + wrist camera, 127 g)")
     sets = {"start parameters": load_any("b601_rs_start")} if args.params is None else {}
     sets["parameters" if args.params else "our parameters"] = load_any(args.params or "b601_rs_params")
     scores = {}
@@ -89,11 +96,12 @@ def run_sim(args, nom, traj):
 def run_real(args, nom, traj):
     params = load_any(args.params or "b601_rs_params")
     print(f"parameters: {args.params or 'params/b601_rs_params.json'}")
+    print(f"end payload: {PAYLOAD_TEXT.get(args.payload, args.payload)}  (--payload ours | none | kg,x,y,z)")
     print(f"trajectory: {args.traj or 'demo rectangle'} ({traj['t'][-1]:.1f} s)")
     print("The 6 arm joints will be enabled in MIT mode where they are, move to the trajectory start (6 s), "
           "run it, move back (6 s) and be disabled. Ctrl+C to stop. Starting in 5 s ...")
     time.sleep(5.0)
-    run = MitRunner(SeeedArm(args.hw), params, dyn=nom)
+    run = MitRunner(SeeedArm(args.hw), params, dyn=nom)       # nom = model with the chosen payload
     try:
         run.enable()
         run.goto(traj["q"][0], seconds=args.move_s)
@@ -125,10 +133,13 @@ def main():
     ap.add_argument("--traj", help="joint trajectory .csv (t,q1..q6[,v1..v6,a1..a6]) or .npz (t, q[, v, a])")
     ap.add_argument("--hw", help="hardware YAML of the official Seeed SDK (default: the SDK's default)")
     ap.add_argument("--move-s", type=float, default=6.0, help="seconds for the moves to the start and back")
+    ap.add_argument("--payload", default="ours",
+                    help='end payload on the stock gripper: "ours" (TPU base + wrist camera, 127 g; default), "none" '
+                         '(stock arm), or "kg,x,y,z" (centre of mass in the gripper_end frame, m)')
     args = ap.parse_args()
     from model import Nominal
-    nom = Nominal()
-    traj = as_traj(read_traj(args.traj)) if args.traj else demo_traj(nom)
+    nom = Nominal(payload=args.payload if not args.sim else "ours")
+    traj = as_traj(read_traj(args.traj)) if args.traj else demo_traj(Nominal())   # demo path: same for any payload
     (run_sim if args.sim else run_real)(args, nom, traj)
 
 

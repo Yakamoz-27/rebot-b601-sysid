@@ -16,7 +16,25 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "assets")
 ARM_JOINTS = ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6"]
-PAYLOAD = dict(mass=0.12703, com=[-0.1105, -0.04, -0.03077])   # E0 fit: gripper + wrist camera + TPU base
+# Our end effector on top of the stock gripper (the gripper itself is in the URDF): a TPU base and a wrist
+# camera (bracket + camera), 127 g at this centre of mass in the gripper_end frame, identified by E0 (static poses).
+PAYLOAD = dict(mass=0.12703, com=[-0.1105, -0.04, -0.03077])
+PAYLOADS = {"ours": PAYLOAD, "none": None}
+
+
+def payload_of(payload):
+    """True / "ours" -> our TPU base + wrist camera; False / None / "none" -> stock arm (gripper only);
+    dict(mass=kg, com=[x, y, z] m in gripper_end) or "mass,x,y,z" -> your own end effector."""
+    if payload is True:
+        return PAYLOAD
+    if payload is False or payload is None:
+        return None
+    if isinstance(payload, str):
+        if payload in PAYLOADS:
+            return PAYLOADS[payload]
+        m, x, y, z = (float(v) for v in payload.split(","))
+        return dict(mass=m, com=[x, y, z])
+    return dict(mass=float(payload["mass"]), com=[float(v) for v in payload["com"]])
 
 
 def rpy_quat(r, p, y):
@@ -49,9 +67,10 @@ def _body(desc, link, prefix, plant, payload, indent):
                    f'rgba="{_f(v["rgba"])}" contype="0" conaffinity="0" group="1"/>')
     if link == "gripper_end":
         out.append(f'{pad}<site name="{prefix}tcp" pos="0.005191 0 0" size="0.006" rgba="1 0.3 0.1 1"/>')
-        if payload:
-            out.append(f'{pad}<body name="{prefix}payload" pos="{_f(PAYLOAD["com"])}">')
-            out.append(f'{pad}  <inertial pos="0 0 0" mass="{PAYLOAD["mass"]}" diaginertia="4e-5 4e-5 4e-5"/>')
+        pl = payload_of(payload)
+        if pl and pl["mass"] > 0:
+            out.append(f'{pad}<body name="{prefix}payload" pos="{_f(pl["com"])}">')
+            out.append(f'{pad}  <inertial pos="0 0 0" mass="{pl["mass"]}" diaginertia="4e-5 4e-5 4e-5"/>')
             out.append(f'{pad}</body>')
     for j in desc["joints"]:
         if j["parent"] != link:
@@ -112,7 +131,7 @@ def joint_ids(model, prefix=""):
 class Nominal:
     """Host-side dynamics (no armature, no friction): gravity(q) and inverse(q, v, a) via mj_inverse."""
 
-    def __init__(self, payload=True):
+    def __init__(self, payload=True):          # see payload_of(): "ours" (default), "none" or your own
         import mujoco
         self.mj = mujoco
         self.m = mujoco.MjModel.from_xml_string(make_xml(payload=payload, scene=False))

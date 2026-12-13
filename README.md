@@ -8,7 +8,7 @@
 
 > [!NOTE]
 > **Scope: tuned for our own project, not yet global.** Everything here was identified and tuned on one arm
-> (ours, 127 g end effector) in the part of the workspace our project uses: tool in front of the robot at
+> (ours: stock gripper + TPU base + wrist camera, 127 g extra at the end) in the part of the workspace our project uses: tool in front of the robot at
 > z ≈ 0.2–0.55 m, random trajectories at 5–200 mm/s, J2 ≈ 0.6–1.9 rad, motor temperatures 30–65 °C.
 > Outside that range the parameters extrapolate. Example: an enlarged XYZ demo sequence (translations
 > 200 / 200 / 180 mm) stretches J2 to 116–121° at the far end of the X stroke; there the tool briefly
@@ -44,7 +44,15 @@ On a real arm (official Seeed SDK [reBotArm_control_py](https://github.com/Seeed
 python examples/run_arm.py                           # our parameters, demo rectangle 15 -> 120 mm/s
 python examples/run_arm.py --params my_params.json   # your own parameter file (same keys, any values)
 python examples/run_arm.py --traj my_traj.csv        # your own joint trajectory: t,q1..q6 (s, rad)
+python examples/run_arm.py --payload none            # stock arm: gripper only, no TPU base / wrist camera
+python examples/run_arm.py --payload 0.2,-0.1,0,0    # your own end payload: kg, centre of mass x,y,z (m, gripper_end)
 ```
+
+`--payload` sets the end mass in the gravity / inertia model. The default `ours` is our TPU base + wrist camera
+(127 g) on the stock gripper, the end our parameters were identified with; at the demo pose it adds 0.37 / 0.44
+N·m of gravity torque on J2 / J3, so it matters. Without them use `none`; with a
+different end effector give its mass and centre of mass (one static identification, docs/zh/method.md step 3), and
+refit the gravity scale / offsets after a few runs.
 
 It enables the 6 arm joints where they are, moves smoothly to the trajectory start, runs it, moves back and
 disables (the gripper is not touched; Ctrl+C stops and moves back slowly). **No project-specific limits are
@@ -57,7 +65,7 @@ In your own project, use the same controller (our parameters or yours):
 
 ```python
 from rebot_sysid.runner import MitRunner, SeeedArm
-run = MitRunner(SeeedArm(), "params/b601_rs_params.json")   # or your JSON / a dict
+run = MitRunner(SeeedArm(), "params/b601_rs_params.json", payload="ours")   # or your JSON; payload "none" / dict
 run.enable()                                  # MIT mode, holds the current pose
 run.goto(q_start, seconds=6)                  # smooth joint move
 run.play({"t": t, "q": q})                    # your joint trajectory (v, a optional), any sample rate
@@ -65,11 +73,13 @@ run.goto(run.start_q, seconds=6); run.disable(); run.save("my_run.npz")
 ```
 
 `MitRunner` takes any backend with `enable / read / send / disable` (e.g. your own CAN driver) and any
-dynamics model with `gravity(q)` / `inverse(q, v, a)` (default: the MuJoCo model in `sim/` with our 127 g
-end effector; pass yours for a different end effector).
+dynamics model with `gravity(q)` / `inverse(q, v, a)` (default: the MuJoCo model in `sim/` with the end payload
+you choose).
 
 Measured parameters, identification tools and real-arm logs for the **Seeed reBot Arm B601-RS**
-(RobStride RS06 / RS00 motors in MIT mode). They take the tool path of our arm from about **1.1 mm**
+(RobStride RS06 / RS00 motors in MIT mode). Our arm carries the stock gripper **plus a TPU base and a wrist
+camera** (127 g extra at the end, identified from static poses); all numbers below are with that end. They take
+the tool path of our arm from about **1.1 mm**
 to about **0.5 mm** of path deviation (RMS) on trajectories never used for tuning, with joints within
 **1–2 encoder steps** (0.02–0.04°), halve the jitter at the common speeds (15–150 mm/s) and remove the
 low-speed stop-and-go. Everything is measured with the motor encoders only.
@@ -107,8 +117,8 @@ Yes: `examples/run_arm.py` runs them as they are on any B601-RS. For the best ac
 - ⚠️ The temperature slope of the 1st-harmonic ripple (`ripple[].temp_gain`) is probably a drive
   property, but it was measured on our motors only; check it with runs at different temperatures.
 - ❌ Gravity constant offsets (current-sensor offsets, cables): set them to 0 and identify.
-- ❌ End-effector payload (ours: 127 g gripper + wrist camera + TPU base): one static run with your
-  own end effector. Our J1 cable spring (`joint_spring`): set it to 0.
+- ❌ End-effector payload (ours: TPU base + wrist camera on the stock gripper, 127 g extra): `--payload none`
+  for a stock arm, or one static run with your own end effector. Our J1 cable spring (`joint_spring`): set it to 0.
 
 Details and the fastest route: [docs/zh/transfer.md](docs/zh/transfer.md).
 
@@ -262,7 +272,7 @@ The 16-bit feedback is 0.022° per step, about 0.2 mm at the tool, so grade A is
 
 ## Safety
 
-These parameters were used on one arm with a 127 g end effector, inside joint limits with 10° margin
+These parameters were used on one arm with a TPU base and a wrist camera on the stock gripper (127 g extra), inside joint limits with 10° margin
 and a tracking-error check (on our arm joint errors over 0.06 rad are logged for analysis and over 20°
 stop the run, followed by a slow return to zero). Start slowly, keep a hand on the power switch, and do not use our ripple
 terms or gravity offsets on another arm (see above).

@@ -54,6 +54,9 @@ def main():
     ap.add_argument("--joints", default="1,2,3,4,5,6")
     ap.add_argument("--lead", type=float, default=0.0055)
     ap.add_argument("--no-ff", action="store_true", help="ripple only, skip the missing-torque fit")
+    ap.add_argument("--payload", default="ours",
+                    help='end payload on the stock gripper for the gravity model: "ours" (TPU base + wrist camera, '
+                         '127 g), "none" (stock arm) or "kg,x,y,z" (centre of mass in gripper_end, m)')
     a = ap.parse_args()
     params = json.load(open(a.params))
     joints = [int(x) - 1 for x in a.joints.split(",")]
@@ -91,14 +94,13 @@ def main():
     if not a.no_ff:
         sys.path.insert(0, os.path.join(ROOT, "sim"))
         from model import Nominal
-        nom = Nominal()
+        nom = Nominal(payload=a.payload)
         fit = ident.missing_torque_fit(runs, nom.gravity, joints=joints)
         print("\nmissing torque per joint (add x step to the feed-forward):")
         for j, r in fit.items():
             print(f"  J{j + 1}: " + ", ".join(f"{k} {v:+.3f}" for k, v in r.items() if k not in ("n",)))
         params = ident.apply_deltas(params, fit, step=0.7)
-        print("  note: the nominal gravity model here is the Seeed reBot-DevArm URDF + our 127 g payload;"
-              " use your own model for the gravity terms.")
+        print(f"  note: gravity model = measured RS URDF + end payload '{a.payload}' (--payload ours | none | kg,x,y,z).")
     if a.out:
         with open(a.out, "w") as f:
             json.dump(params, f, indent=1)

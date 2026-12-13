@@ -17,8 +17,10 @@ reason to stop. What stays is what the hardware itself does (the motors clip tor
 
 Backends: SeeedArm (official Seeed SDK reBotArm_control_py + motorbridge, the 6 arm joints; the gripper is
 not touched) or any object with enable(kp, kd), read() -> (q, temps or None), send(q, v, kp, kd, tau),
-disable(). numpy only, apart from the dynamics model (default: the MuJoCo model in sim/, with our 127 g end
-effector; pass your own `dyn` with gravity(q) and inverse(q, v, a) for a different end effector).
+disable(). numpy only, apart from the dynamics model. Default: the MuJoCo model in sim/ with the end payload you
+choose: payload="ours" (our TPU base + wrist camera on the stock gripper, 127 g), "none" (stock arm, gripper only)
+or your own dict(mass=kg, com=[x, y, z] m in the gripper_end frame); or pass your own `dyn` with gravity(q) and
+inverse(q, v, a).
 """
 from __future__ import annotations
 
@@ -103,13 +105,13 @@ class SeeedArm:
 
 class MitRunner:
     def __init__(self, backend, params="b601_rs_params", dyn=None, period_s=PERIOD_S, lead_s=COMMAND_LEAD_S,
-                 use_temperatures=True, verbose=True):
+                 use_temperatures=True, verbose=True, payload="ours"):
         self.backend, self.params = backend, load_any(params)
         if dyn is None:
             import sys
             sys.path.insert(0, os.path.join(REPO, "sim"))
-            from model import Nominal                          # MuJoCo model of the arm + our 127 g end effector
-            dyn = Nominal()
+            from model import Nominal                          # MuJoCo model of the arm + the chosen end payload
+            dyn = Nominal(payload=payload)
         self.ff = FeedForward(self.params, dyn, command_lead_s=lead_s)
         self.period, self.lead, self.use_temps, self.verbose = period_s, lead_s, use_temperatures, verbose
         self.log = {k: [] for k in ("t", "q_cmd", "v_ref", "q_meas", "v_meas", "tau_ff", "kp", "kd")}

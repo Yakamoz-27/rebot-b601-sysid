@@ -5,7 +5,7 @@
 > **开发中。** 实机调参还在继续，参数和结论会随新数据更新。当前参数版本：`steady_ff_v41`（2026-12-13），更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 > [!NOTE]
-> **适用范围：只针对我们自己的项目调过，还不是全局的。** 这里的全部参数都是在一台机械臂上（我们这台，末端 127 g）、在我们项目用到的工作空间里辨识和调整的：
+> **适用范围：只针对我们自己的项目调过，还不是全局的。** 这里的全部参数都是在一台机械臂上（我们这台：原装夹爪 + TPU 底座 + 腕部相机，末端多 127 g）、在我们项目用到的工作空间里辨识和调整的：
 >
 > - 末端在机械臂前方，高度约 0.2–0.55 m；
 > - 随机轨迹，速度 5–200 mm/s；
@@ -42,7 +42,11 @@ python examples/run_arm.py --sim                     # 不需要硬件：MuJoCo 
 python examples/run_arm.py                           # 用我们的参数，走演示圆角矩形 15 → 120 mm/s
 python examples/run_arm.py --params my_params.json   # 用你自己的参数文件（键相同，值随意）
 python examples/run_arm.py --traj my_traj.csv        # 用你自己的关节轨迹：t,q1..q6（秒、弧度）
+python examples/run_arm.py --payload none            # 原装机械臂：只有夹爪，没有 TPU 底座和腕部相机
+python examples/run_arm.py --payload 0.2,-0.1,0,0    # 你自己的末端：质量 kg，质心 x,y,z（米，gripper_end 坐标系）
 ```
+
+`--payload` 决定重力和惯性模型里的末端质量。默认的 `ours` 是我们在原装夹爪上加的 TPU 底座 + 腕部相机（127 g），参数就是在这个末端下辨识的；在演示姿态下它让 J2 / J3 的重力矩多 0.37 / 0.44 N·m，影响不小。没有这两样就用 `none`；换了别的末端，填它的质量和质心（做一次静态辨识，见 docs/zh/method.md 第 3 步），跑几次后再重拟合重力系数和常值偏差。
 
 它会在机械臂当前位置使能 6 个关节，平滑移动到轨迹起点，执行轨迹，再移回原位并失能。夹爪不动；按 Ctrl+C 会停止并慢慢移回原位。**不加任何本项目专用的限制**：增益和参数值按文件原样使用，跟踪误差只记录、不中断。每次运行都保存在 `runs/`，格式和 `data/real_logs` 相同，可以直接用 `examples/identify_logs.py` 继续修正你的参数。我们这台上实测：控制周期中位 8.00 ms，演示矩形的路径偏差 / 稳定偏差 / 抖动 / 最差 5% = 0.44 / 0.32 / 0.27 / 0.77 mm，没有超过 0.06 rad 的跟踪误差。
 
@@ -50,18 +54,18 @@ python examples/run_arm.py --traj my_traj.csv        # 用你自己的关节轨�
 
 ```python
 from rebot_sysid.runner import MitRunner, SeeedArm
-run = MitRunner(SeeedArm(), "params/b601_rs_params.json")   # 或你自己的 JSON / 字典
+run = MitRunner(SeeedArm(), "params/b601_rs_params.json", payload="ours")   # 或你自己的 JSON；payload "none" / 字典
 run.enable()                                  # MIT 模式，保持当前姿态
 run.goto(q_start, seconds=6)                  # 平滑关节移动
 run.play({"t": t, "q": q})                    # 你的关节轨迹（v、a 可选），任意采样率
 run.goto(run.start_q, seconds=6); run.disable(); run.save("my_run.npz")
 ```
 
-`MitRunner` 可以接任何实现了 `enable / read / send / disable` 的底层（比如你自己的 CAN 驱动），也可以接任何提供 `gravity(q)` / `inverse(q, v, a)` 的动力学模型。默认用 `sim/` 里的 MuJoCo 模型，带我们 127 g 的末端；换了末端就传入你自己的模型。
+`MitRunner` 可以接任何实现了 `enable / read / send / disable` 的底层（比如你自己的 CAN 驱动），也可以接任何提供 `gravity(q)` / `inverse(q, v, a)` 的动力学模型。默认用 `sim/` 里的 MuJoCo 模型，末端负载按你选的 `payload`。
 
 这个仓库给 **Seeed reBot Arm B601-RS**（RobStride RS06 / RS00 电机，MIT 模式）提供三样东西：实测参数、辨识工具和实机记录。
 
-用上之后，我们这台机械臂的末端路径偏差（均方根）从约 **1.1 mm** 降到约 **0.5 mm**（在调参时从没用过的测试轨迹上），各关节误差在 **1–2 个编码器刻度**（0.02–0.04°），常用速度（15–150 mm/s）的抖动减半，低速时的走走停停也消除了。全部只用电机编码器测量。
+我们这台机械臂在原装夹爪之外，还装了 **TPU 底座和一套腕部相机**（末端多出 127 g，用静态实验辨识），下面所有数据都是在这个末端下测的。用上之后，我们这台机械臂的末端路径偏差（均方根）从约 **1.1 mm** 降到约 **0.5 mm**（在调参时从没用过的测试轨迹上），各关节误差在 **1–2 个编码器刻度**（0.02–0.04°），常用速度（15–150 mm/s）的抖动减半，低速时的走走停停也消除了。全部只用电机编码器测量。
 
 <p align="center"><img src="media/sim_compare.gif" width="760" alt="MuJoCo 双臂对比动画"></p>
 <p align="center"><sub>MuJoCo 仿真：左边是起点参数，右边是调好的参数，走同一个圆角矩形，速度 15 → 120 mm/s。灰线是规划路径，彩色线是实测末端路径，偏差放大 20 倍。</sub></p>
@@ -88,7 +92,7 @@ run.goto(run.start_q, seconds=6); run.disable(); run.save("my_run.npz")
 - ❌ **齿轮周期项和位置项**（`gear_ripple`：J2/J3 每转 96 次及其 2 次谐波、J4 每转 108 / 240 次、J2 低阶位置补偿）。和波纹一样，相位取决于齿轮啮合位置相对你关节零位的关系。先设为 `"gear_ripple": []`，再按 docs/zh/method.md 辨识你自己的。
 - ⚠️ 一次波纹的温度斜率（`ripple[].temp_gain`）可能是驱动器本身的性质，但只在我们的电机上测过，最好用不同温度的运行核对一下。
 - ❌ 重力常值偏差：置 0 后辨识。
-- ❌ 末端负载：我们是 127 g（夹爪 + 腕部相机 + TPU 底座），换成你自己的末端，做一次静态实验即可。我们 J1 的走线弹簧项（`joint_spring`）置 0。
+- ❌ 末端负载：我们在原装夹爪上加了 TPU 底座 + 腕部相机（多 127 g）。原装机械臂用 `--payload none`；别的末端做一次静态实验即可。我们 J1 的走线弹簧项（`joint_spring`）置 0。
 
 详细说明和最快路线见 [docs/zh/transfer.md](docs/zh/transfer.md)。
 
@@ -232,7 +236,7 @@ python examples/learning_curve.py      # 约 3 分钟
 
 ## 安全
 
-这些参数只在一台机械臂（末端 127 g）上用过，运行时关节离限位留了 10° 余量，并开着跟踪误差检查（我们这台：关节误差超过 0.06 rad 只记录、用于分析，超过 20° 才停止运行，停止后自动慢速回零）。上机时先慢速运行，手放在电源开关旁边。不要把我们的波纹项和重力常值偏差用到另一台机械臂上。
+这些参数只在一台机械臂（原装夹爪 + TPU 底座 + 腕部相机，末端多 127 g）上用过，运行时关节离限位留了 10° 余量，并开着跟踪误差检查（我们这台：关节误差超过 0.06 rad 只记录、用于分析，超过 20° 才停止运行，停止后自动慢速回零）。上机时先慢速运行，手放在电源开关旁边。不要把我们的波纹项和重力常值偏差用到另一台机械臂上。
 
 ## 许可证
 

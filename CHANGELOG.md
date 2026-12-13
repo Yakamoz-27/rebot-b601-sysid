@@ -24,6 +24,10 @@ Parameters and conclusions are still being updated as the real-arm tuning goes o
 - First real-arm runs (our arm, official SDK path, demo rectangle 15 -> 120 mm/s): loop 8.00 ms median, no
   tracking error above 0.06 rad; rectangle path / steady / jitter / P95 **0.44 / 0.32 / 0.27 / 0.77 mm**.
   首次真机运行：控制周期中位 8.00 ms，没有超过 0.06 rad 的跟踪误差；矩形段 0.44 / 0.32 / 0.27 / 0.77 mm。
+- End payload is now explicit and selectable: our end is the stock gripper **plus a TPU base and a wrist camera**
+  (127 g extra, E0 static identification; wording corrected everywhere). `--payload ours | none | kg,x,y,z` in
+  `run_arm.py` and `identify_logs.py`, `payload=` in `MitRunner` / `sim.model.Nominal`.
+  末端负载可选：我们是原装夹爪 + TPU 底座 + 腕部相机（多 127 g）；原装机械臂用 `--payload none`，其他末端填质量和质心。
 - Host model fixed: the link inertials in `sim/assets/b601_rs_desc.json` are now the measured values of Seeed's
   RS URDF (2026-11-23), the model the parameters were identified with (gravity torques were up to 0.52 N·m off on J2).
   First run with the old inertials: 0.50 / 0.37 / 0.28 / 0.88 mm, J2 steady error 2.8 -> 1.55 encoder steps after
