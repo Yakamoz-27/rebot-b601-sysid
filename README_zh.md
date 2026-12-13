@@ -81,7 +81,7 @@ python repro/check.py          # 单元测试 + 我们的实机记录 + 仿真�
 - J2 位置补偿；
 - 仿真结果。
 
-[AGENTS.md](AGENTS.md) 是给 AI 编程智能体的逐步指南。Claude Code 会通过 `CLAUDE.md` 读到它，Codex 等工具直接读 `AGENTS.md`。里面包括：
+[AGENTS_zh.md](AGENTS_zh.md)（英文版 [AGENTS.md](AGENTS.md)）是给 AI 编程智能体的逐步指南。Claude Code 会通过 `CLAUDE.md` 读到它，Codex 等工具直接读 `AGENTS.md`。里面包括：
 - 第 0–2 级怎么跑；
 - 真机流程：冒烟测试、用 `data/trajectories/` 做测试集配对对比、在你自己的机械臂上辨识；
 - 安全规则、报告格式，以及我们踩过的坑。

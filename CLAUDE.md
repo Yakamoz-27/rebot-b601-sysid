@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Read [AGENTS.md](AGENTS.md) first: it is the guide for reproducing this repository with an agent (what to run, the
+Read [AGENTS.md](AGENTS.md) first (Chinese: [AGENTS_zh.md](AGENTS_zh.md)): it is the guide for reproducing this repository with an agent (what to run, the
 expected results, the real-arm rules and how to report).
 
 The short version:

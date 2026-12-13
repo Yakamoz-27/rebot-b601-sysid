@@ -1,6 +1,6 @@
 # 用 AI 智能体复现全部测试
 
-这份指南写给想让 AI 编程智能体（Claude Code、Codex、Cursor 等）帮忙复现本仓库结果的人。智能体自己读的是仓库根目录的 [AGENTS.md](../../AGENTS.md)（英文），Claude Code 会通过 `CLAUDE.md` 自动找到它。这里用中文说明：
+这份指南写给想让 AI 编程智能体（Claude Code、Codex、Cursor 等）帮忙复现本仓库结果的人。智能体自己读的是仓库根目录的 [AGENTS.md](../../AGENTS.md)（英文；中文版 [AGENTS_zh.md](../../AGENTS_zh.md)，内容一致），Claude Code 会通过 `CLAUDE.md` 自动找到它。这里用中文说明：
 
 - 你需要准备什么；
 - 可以直接发给智能体的话；
@@ -78,7 +78,7 @@ AGENTS.md 第 4 节规定了报告格式：环境、命令、检查表、每次�
 
 ## 7. 相关文件
 
-- [AGENTS.md](../../AGENTS.md)：给智能体的完整步骤、期望结果、真机规则、常见坑。
+- [AGENTS.md](../../AGENTS.md) / [AGENTS_zh.md](../../AGENTS_zh.md)：给智能体的完整步骤、期望结果、真机规则、常见坑（英文 / 中文）。
 - [method.md](method.md)：逐步辨识方法。第 4b 步讲中速段的齿轮周期和位置补偿。
 - [validation.md](validation.md)：我们的测试集验证。
 - [transfer.md](transfer.md)：别的机械臂能直接用哪些参数。

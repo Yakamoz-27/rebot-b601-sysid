@@ -111,7 +111,7 @@ It reproduces, from the data in this repository:
 - the J2 position map;
 - the simulation.
 
-[AGENTS.md](AGENTS.md) is the step-by-step guide for an AI coding agent: Claude Code reads it through `CLAUDE.md`,
+[AGENTS.md](AGENTS.md) ([中文 AGENTS_zh.md](AGENTS_zh.md)) is the step-by-step guide for an AI coding agent: Claude Code reads it through `CLAUDE.md`,
 Codex and others read `AGENTS.md`. It covers levels 0-2, the real-arm protocol (smoke test, paired held-out test
 with `data/trajectories/`, identifying your own arm), safety rules, how to report, and the pitfalls we hit.
 Chinese guide for people: [docs/zh/agent_reproduction.md](docs/zh/agent_reproduction.md).

@@ -1,5 +1,7 @@
 # AGENTS.md: reproducing this repository with an AI coding agent
 
+**English** | [中文](AGENTS_zh.md)
+
 This file is for AI coding agents (Claude Code, Codex, Cursor, ...) and for people who use one. It says what to
 run, what the results must be, how to run the real arm safely, and how to report. Chinese guide for people:
 [docs/zh/agent_reproduction.md](docs/zh/agent_reproduction.md).

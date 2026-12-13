@@ -20,7 +20,7 @@ Parameters and conclusions are still being updated as the real-arm tuning goes o
 - `repro/check.py` + `repro/expected.json`: one command reproduces levels 0-2 from the repository's own data (18 checks:
   unit tests, held-out results, J6 ripple finding, gear-mesh periods vs the shipped parameters, residual with the terms,
   J2 position map, simulation). 一条命令复现第 0–2 级（18 项检查）。
-- `AGENTS.md` (+ `CLAUDE.md`): step-by-step guide for AI coding agents, with the real-arm protocol and safety rules;
+- `AGENTS.md` / `AGENTS_zh.md` (English / Chinese, + `CLAUDE.md`): step-by-step guide for AI coding agents, with the real-arm protocol and safety rules;
   `docs/zh/agent_reproduction.md`: the same for people, in Chinese. 给智能体和人的复现指南。
 - New tools: `rebot_sysid/periodic.py` and `examples/identify_mid_band.py` (gear periods per direction with the inertia
   term, J2 position map with the slow-bias estimator replayed), `examples/evaluate_run.py` (evaluate / compare runs,
