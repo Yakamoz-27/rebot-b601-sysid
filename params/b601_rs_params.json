@@ -1,6 +1,6 @@
 {
  "meta": {
-  "name": "b601_rs_params (steady_ff_v41, 2026-12-13)",
+  "name": "b601_rs_params (steady_ff_v45, 2026-12-15)",
   "robot": "Seeed reBot Arm B601-RS: J1-J3 RobStride RS06 (126 ripple cycles/rev), J4-J6 RS00 (140)",
   "control": "MIT mode, host sends q_des, v_des, Kp, Kd, tau_ff every 8 ms (125 Hz); reference sampled 5.5 ms ahead",
   "model": "official measured RS URDF (Seeed reBotArm_control_py, 2026-11-23) + end payload 0.127 kg at gripper_end com [-0.1105, -0.04, -0.03077] m (gripper + wrist camera + TPU base)",
@@ -35,7 +35,7 @@
     "payload mass / CoM (one E0 static run)"
    ]
   },
-  "version": "steady_ff_v41"
+  "version": "steady_ff_v45"
  },
  "inertia_scale": [
   1.0,
@@ -64,12 +64,12 @@
   ],
   "stribeck_rad_s": 0.05,
   "viscous_nm_s": [
-   0.9018,
-   0.7151,
-   0.9177,
-   0.5203,
-   0.5027,
-   0.4424
+   0.1128,
+   0.0894,
+   0.1148,
+   0.071,
+   0.07,
+   0.157
   ],
   "smoothing_rad_s": 0.003
  },
@@ -312,7 +312,7 @@
    0.15
   ],
   "a_gate": 0.5,
-  "ref_lead_s": 0.0055
+  "ref_lead_s": 0.012
  },
  "mit_kp": [
   150.0,
@@ -441,12 +441,12 @@
   ]
  },
  "armature_kgm2": [
-  0.0798,
-  0.1238,
-  0.0935,
-  0.039,
-  0.0206,
-  0.0338
+  0.0399,
+  0.075,
+  0.0468,
+  0.0195,
+  0.0103,
+  0.0169
  ],
  "gear_ripple": [
   {

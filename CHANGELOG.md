@@ -5,6 +5,40 @@ Parameters and conclusions are still being updated as the real-arm tuning goes o
 
 
 
+## 2026-12-15 — v0.5: the logged encoder position is 6–7.5 ms old; true-time identification / 记录的编码器值有固定延迟，按真实时间重新辨识
+
+- Finding / 发现：the joint position logged next to each MIT command is the controller's cached value (MotorBridge
+  active report), a constant 5.75–7.25 ms old (J6 … J1; ~0.5 ms more counting CAN/USB latency), measured against the
+  raw CAN frames in 209 runs. Timing analyses on logged positions were biased by it: the v0.4 viscous feed-forward
+  (0.44–0.92 N·m·s/rad) mostly cancelled this age and drove the real joints ~7 ms ahead of the plan. Path and steady
+  deviation are not affected (≤ 1 %), so the earlier accuracy results stand.
+  与每条指令一起记录的关节角是控制器缓存的旧值，固定晚 5.75–7.25 ms（J6 … J1；计入 CAN/USB 约再加 0.5 ms），209 次运行对照原始 CAN 帧测得。
+  按时间比较实测和指令的分析都被它带偏：v0.4 的黏性前馈（0.44–0.92）主要在抵消这个延迟，让关节实际提前规划轨迹约 7 ms。
+  路径距离偏差、稳定偏差不受影响（≤ 1%），以前的精度结论成立。
+- True-time identification / 真实时间辨识：physical viscous friction 0 / 0.08 / 0.10 / 0.07 / 0.07 / 0.16 N·m·s/rad,
+  independent of Kp; extra rotor inertia 0.01 / 0.075 / 0.02 / 0 / 0 / 0 kg·m²; gravity, Coulomb, ripple, gear terms and
+  the J1 cable spring reproduce the earlier values. 物理黏性 0–0.16、与 Kp 无关；附加转子惯量更小；其余参数与之前一致。
+- Parameters / 参数：`steady_ff_v45` (v0.4: v41) — viscous 0.1128 / 0.0894 / 0.1148 / 0.071 / 0.070 / 0.157,
+  armature 0.0399 / 0.075 / 0.0468 / 0.0195 / 0.0103 / 0.0169, `slow_bias.ref_lead_s` 0.0055 → 0.012 (command lead +
+  logging age); everything else as v41. Reached in steps (the set rule allows ×0.5–2 per step), each paired on the real
+  arm with the previous step: tool-point true timing 7.4 → 1.6 ms early, true along-path error 0.51 → 0.32 mm, path
+  accuracy unchanged, high speed (64–187 mm/s) not worse.
+  分步修改（每步 0.5–2 倍），每步都与上一步在实机上成对验证：末端真实时间提前 7.4 → 1.6 ms，真实沿路径偏差 0.51 → 0.32 mm，路径精度不变，高速不变差。
+- Data / 数据：`data/real_logs/dev460_v41|v42|v45`, `high201_v44|v45` with `q_true` (CAN-frame positions at each
+  send), `feedback_age_ms` and `temp_c`. 新增 5 条实机日志，带真实时间关节角、记录延迟和电机温度。
+- Code / 代码：`rebot_sysid/timing.py` (`feedback_age`, `true_lag`, `shift_forward`), `examples/timing_check.py`,
+  `tests/test_timing.py`; the simulated plant now reads positions 5.75–7.25 ms old like the real arm (`sim/plant.py`,
+  `feedback_age_s`). 新增时间基准工具、示例和测试；仿真里的位置读数也按实机的延迟变旧。
+- Reproduction / 复现：`repro/check.py` 27 checks (9 new time-base checks); the sim expected values change because the
+  simulated plant changed (start 0.99 → 1.02 mm C, ours 0.19 → 0.20 mm A), not to make a check pass.
+  共 27 项检查（新增 9 项时间基准）；仿真期望值的变化来自仿真模型本身的改动（起点 0.99 → 1.02 mm，C 级；我们的参数 0.19 → 0.20 mm，A 级）。
+- Docs / 文档：the v0.4 documentation is kept unchanged in `docs/versions/v0.4_2026-12-13/`; the new findings are in
+  `docs/zh/update_2026-12-15_timebase.md`; affected places in the main docs are marked "v0.5 update" (nothing removed).
+  v0.4 文档原样保存在 `docs/versions/`；新发现写在更新说明里；主文档受影响处标注"v0.5 更新"，没有删除原文。
+- Open / 未完成：J1–J3 still ~1–1.5 ms early (J4–J6 within ±1 ms) — per-joint command lead / estimator alignment
+  needs a driver change; `metrics` / `evaluate_run.py` still score `q_meas` by default (use `timing_check.py` for timing).
+  J1–J3 仍提前 1–1.5 ms，需要按关节设置超前；评价工具默认仍用 `q_meas`，时间类指标请看 `timing_check.py`。
+
 ## 2026-12-13 — XYZ continuous sequence / XYZ 连续序列
 
 - `xyz_sequence/`: our sequence planner (unchanged since 2026-10-26), standard and enlarged trajectories, regeneration

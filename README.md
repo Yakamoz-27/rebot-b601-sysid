@@ -6,7 +6,21 @@ Measured parameters, identification tools and real-arm logs for the **Seeed reBo
 motors, MIT mode, 125 Hz). Everything is measured with the motor encoders only.
 
 > **Work in progress.** Parameters and conclusions are updated as new data comes in. Current parameter version:
-> `steady_ff_v41` (2026-12-13), see [CHANGELOG.md](CHANGELOG.md).
+> `steady_ff_v45` (2026-12-15; v0.4 was `steady_ff_v41`, 2026-12-13), see [CHANGELOG.md](CHANGELOG.md). The documentation of
+> earlier versions is kept unchanged in [docs/versions/](docs/versions/).
+
+> [!TIP]
+> **Latest update v0.5 (2026-12-15): the logged encoder position is a fixed 6–7.5 ms old.** The "measured" joint angle
+> logged next to each command is the controller's cached value, 6–7.5 ms old (J6 … J1). Every analysis that compared
+> measured and commanded positions in time was biased by it: the v0.4 viscous feed-forward (0.44–0.92) mostly cancelled
+> this logging age and drove the real joints ~7 ms AHEAD of the plan. Identified on true time (raw CAN frames), the
+> physical viscous friction is only 0–0.16.
+>
+> - Stepwise real-arm validation (v42–v45): tool-point true timing from 7.4 ms early to 1.6 ms early, true along-path
+>   error 0.51 → 0.32 mm, path accuracy unchanged, high speed not worse.
+> - Path and steady deviation are not affected by the logging age (≤ 1 %); all conclusions based on them stand.
+> - Details (Chinese): [docs/zh/update_2026-12-15_timebase.md](docs/zh/update_2026-12-15_timebase.md); reproduce:
+>   `python examples/timing_check.py`; tools: `rebot_sysid/timing.py`. Affected places below are marked "v0.5 update".
 
 > [!NOTE]
 > **Scope: generalises reasonably.**
@@ -28,9 +42,11 @@ motors, MIT mode, 125 Hz). Everything is measured with the motor encoders only.
 > 1. **The command arrives 5–6.5 ms late.**
 >    - **Cause:** the motor holds each 8 ms command until the next one (zero-order hold, 4 ms late on average) and CAN adds ~1 ms. The tool trails the path, and in identification the delay shows up as fake viscous friction.
 >    - **Fix:** sample the reference **5.5 ms ahead** when sending, and use the same 5.5 ms wherever errors are measured or learned.
+>    - **v0.5 update:** the "5–6.5 ms late" was measured on logged positions and is mostly the logging age; on true time, with the 5.5 ms lead and no viscous feed-forward, the joints are about on time. The 5.5 ms lead stays; where errors are learned, align by lead + logging age (~12 ms), and identify on true-time positions. See the [update](docs/zh/update_2026-12-15_timebase.md).
 > 2. **Torque the feed-forward does not give, the position loop has to get from an error** (`error = missing torque ÷ Kp`).
 >    - **Cause:** the URDF has no friction, viscous damping or rotor inertia, and gravity is off by a constant per joint.
 >    - **Fix:** identify the gravity scale + offsets, Stribeck / Coulomb + viscous friction and rotor inertia; J1 Kp 80 → 150, J4–J6 Kp 50 → 80.
+>    - **v0.5 update:** identified on true time, viscous friction is only 0–0.16 N·m·s/rad (the 0.44–0.92 of v0.4 was mostly the logging age) and the rotor inertia is smaller; the current set moved there step by step.
 > 3. **Motor torque ripple makes slow joints stop and go.**
 >    - **Cause:** the ripple repeats with the electrical angle, 126 / 140 times per joint turn. J2/J3 also have a load-proportional 6th harmonic, and the 1st harmonic grows with motor temperature. A compensation in the wrong phase or too large does the same damage: our J6 had 6× too much.
 >    - **Fix:** identify amplitude and phase on each arm, scale the 1st harmonic with temperature, and keep it on while holding.
@@ -259,7 +275,7 @@ python examples/learning_curve.py                    # learning curve (~3 min)
 ## Reproduce everything (also with an AI agent)
 
 ```bash
-python repro/check.py          # unit tests + our real-arm logs + simulation, no hardware, 18 checks, ~5 min
+python repro/check.py          # unit tests + our real-arm logs + simulation, no hardware, 27 checks (v0.4: 18), ~5 min
 ```
 
 [AGENTS.md](AGENTS.md) ([中文 AGENTS_zh.md](AGENTS_zh.md)) is the step-by-step guide for an AI coding agent. Claude

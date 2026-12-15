@@ -5,7 +5,8 @@
 
 Level 0  unit tests (pytest)
 Level 1  real-arm logs in data/real_logs: held-out test metrics, J6 ripple finding, gear-mesh periods
-         (scan, per-direction torque vs the shipped parameters, residual with the terms), J2 position map
+         (scan, per-direction torque vs the shipped parameters, residual with the terms), J2 position map,
+         time base (age of the logged position, true tool-point timing v41 vs v45, contour metrics unchanged)
 Level 2  simulation: our parameters vs the start parameters on the demo rectangle (examples/run_arm.py --sim)
 Level 3  real arm: not automatic. Follow AGENTS.md "Real arm" with a person at the arm.
 
@@ -60,6 +61,18 @@ def level1():
         o = evaluate_run.evaluate(os.path.join(ROOT, "data", "real_logs", name + ".npz"), nom)["score"]["overall"]
         got = {k: round(o[k], 2) for k in ("path", "steady", "jitter", "p95")}
         check(1, f"held-out {name}", all(abs(got[k] - want[k]) <= tol for k in want), got, want)
+    import timing_check
+    tb = EXP["timebase"]
+    for name, want in tb["runs"].items():
+        r = timing_check.analyse(os.path.join(ROOT, "data", "real_logs", name + ".npz"), nom)
+        ages = [a for a in r["feedback_age_ms"] if a == a]
+        check(1, f"time base {name}: age of logged position (ms)", min(ages) >= tb["age_ms"][0] and max(ages) <= tb["age_ms"][1],
+              r["feedback_age_ms"], f"{tb['age_ms'][0]}-{tb['age_ms'][1]}")
+        lag = r["true"]["lag_ms"]
+        check(1, f"time base {name}: true tool-point timing (ms)", abs(lag - want) <= tb["lag_tolerance_ms"], round(lag, 1), want)
+        dd = max(abs(r["true"][k] - r["logged"][k]) for k in ("path", "steady"))
+        check(1, f"time base {name}: path/steady logged vs true", dd <= tb["contour_tolerance_mm"], round(dd, 3),
+              f"<= {tb['contour_tolerance_mm']}")
     code, out = run(["examples/identify_logs.py", "data/real_logs/params/steady_ff_v18.json",
                      "data/real_logs/random431_ripple_old.npz", "--no-ff"])
     m = re.search(r"J6: [0-9.]+ at [+-]?\d+ deg -> ([0-9.]+) at", out)

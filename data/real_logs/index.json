@@ -99,6 +99,41 @@
    "description": "same trajectory, before the mid-band work (run second, J3 up to 65 C)",
    "samples": 25949,
    "seconds": 210.5
+  },
+  {
+   "file": "dev460_v41.npz",
+   "params": "params/steady_ff_v41.json",
+   "description": "random trajectory dev:460 (mid speed), v41 (12-13 best), warm, same session as the v42/v45 runs below",
+   "samples": 26339,
+   "seconds": 214.7
+  },
+  {
+   "file": "dev460_v42.npz",
+   "params": "params/steady_ff_v42.json",
+   "description": "same trajectory, v42 = v41 + viscous x0.5 + estimator alignment 12 ms (true-time timing fix, step 1)",
+   "samples": 26536,
+   "seconds": 214.7
+  },
+  {
+   "file": "dev460_v45.npz",
+   "params": "params/steady_ff_v45.json",
+   "description": "same trajectory, v45 = viscous step 3 (near the true-time values) + rotor inertia x0.5",
+   "samples": 26513,
+   "seconds": 214.7
+  },
+  {
+   "file": "high201_v44.npz",
+   "params": "params/steady_ff_v44.json",
+   "description": "high-speed random trajectory high:201 (64-187 mm/s), v44, run right after high201_v45",
+   "samples": 19250,
+   "seconds": 155.9
+  },
+  {
+   "file": "high201_v45.npz",
+   "params": "params/steady_ff_v45.json",
+   "description": "same high-speed trajectory, v45",
+   "samples": 19254,
+   "seconds": 155.9
   }
  ]
 }

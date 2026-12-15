@@ -46,7 +46,7 @@ Python 3.10 or 3.11 (the Seeed SDK requires < 3.12).
 python repro/check.py            # ~5 min on one core; --quick skips the simulation
 ```
 
-It writes `repro/out/report.md` and exits 0 when every check passes (18 checks at the time of writing):
+It writes `repro/out/report.md` and exits 0 when every check passes (27 checks since v0.5, 2026-12-15; v0.4 had 18):
 
 | Level | What it reproduces | From |
 |---|---|---|
@@ -55,7 +55,8 @@ It writes `repro/out/report.md` and exits 0 when every check passes (18 checks a
 | 1 | J6 ripple: the old compensation 0.175 N·m was about 6x too large (needed 0.030) | `random431_ripple_old.npz` |
 | 1 | gear-mesh periods: scan peaks J2 96 / 126, J3 96 / 192, J4 108 / 240 per turn; torque per direction equals the shipped `gear_ripple` within 15 % / 12°; residual <= 0.03 N·m in runs that use the terms | `*_v34.npz`, `*_v41.npz` |
 | 1 | J2 position map: a map fitted on one run removes >= 30 % of the slow torque need of another (we get 50 / 70 %) | `test90*_v41.npz` |
-| 2 | simulation, demo rectangle: start parameters path 0.99 mm (C) -> our parameters 0.19 mm (A) | `examples/run_arm.py --sim` |
+| 1 | time base (v0.5): the logged position is 5.5–8 ms old on every joint; true tool-point timing v41 -7.4 ms, v45 -1.6 ms (dev:460, high:201); path / steady deviation from logged vs true-time positions differ <= 0.02 mm | `dev460_*.npz`, `high201_*.npz` |
+| 2 | simulation, demo rectangle: start parameters path 0.99 mm (C) -> our parameters 0.19 mm (A); since v0.5 (the simulated plant reads positions 5.75–7.25 ms old like the real arm, v45 set) 1.02 mm (C) -> 0.20 mm (A) | `examples/run_arm.py --sim` |
 
 If a check fails, report it as it is: the command, the output, and the numbers next to the expected ones. Look for
 the cause before changing anything. The usual causes are a different MuJoCo / numpy version (small numeric

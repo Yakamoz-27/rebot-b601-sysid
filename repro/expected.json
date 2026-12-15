@@ -16,5 +16,11 @@
   "scan_peaks": {"J2": [96, 126], "J3": [96, 192], "J4": [108, 240]}
  },
  "posmap_heldout_gain_min": 0.3,
- "sim": {"tolerance_mm": 0.03, "start_path": 0.99, "start_grade": "C", "ours_path": 0.19, "ours_grade": "A"}
+ "sim": {"tolerance_mm": 0.03, "start_path": 1.02, "start_grade": "C", "ours_path": 0.20, "ours_grade": "A",
+         "note": "v0.5: the simulated plant reads positions 5.75-7.25 ms old like the real arm and its friction follows the v45 set; v0.4 values were 0.99 / 0.19"},
+ "timebase": {
+  "note": "2026-12-15 logs with q_true (CAN-frame positions at each send): the logged position q_meas is ~6-7.5 ms old; v41 runs the tool point ~7 ms ahead of the plan, v45 ~1.6 ms; path / steady deviation do not depend on the time base",
+  "age_ms": [5.5, 8.0], "lag_tolerance_ms": 0.5, "contour_tolerance_mm": 0.02,
+  "runs": {"dev460_v41": -7.4, "dev460_v45": -1.6, "high201_v45": -1.6}
+ }
 }

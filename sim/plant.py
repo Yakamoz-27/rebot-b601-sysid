@@ -4,7 +4,10 @@ project identifies and compensates:
   * host sends (q_des, v_des, Kp, Kd, tau_ff) every 8 ms; the motor holds it (zero-order hold) and
     it arrives ~0.9 ms late  ->  ~5 ms effective delay
   * the motor's PD runs at 1 kHz on its own encoder; its velocity estimate is noisy
-  * feedback over CAN is 16-bit (one step = 0.022 deg)
+  * feedback over CAN is 16-bit (one step = 0.022 deg), and the position the host reads at each send is a
+    cached value 5.75-7.25 ms old (J6 ... J1), as measured on the real arm on 2026-12-15 (rebot_sysid.timing,
+    docs/zh/update_2026-12-15_timebase.md). The host log's q_meas is that stale value, as on the real arm;
+    q_true_1khz is the true angle
   * plant: rigid body + end payload + reflected rotor inertia (armature) + viscous + Coulomb friction
   * motor torque ripple: harmonics of the electrical angle (126 / 140 cycles per turn); the 6th
     harmonic of J2/J3 grows with the load torque (~1.7 % of it)
@@ -50,15 +53,18 @@ def make_truth():
                 a = np.hypot(c, s)
                 h6[e["joint"]] = (c / a, s / a)
     return dict(
-        armature=np.array(p["armature_kgm2"]) / 0.8,          # fit value; the tuned set uses 0.8 of it
-        damping=np.array(f["viscous_nm_s"]),
+        armature=np.array(p["armature_kgm2"]) / 0.8,          # v0.4: fit value, the tuned set used 0.8 of it
+        # (v0.5: the set's armature was halved toward the true-time identification; the plant keeps /0.8 here)
+        damping=np.array(f["viscous_nm_s"]),                  # v0.5: close to the true-time identified viscous friction
         frictionloss=np.array(f["coulomb_nm"]),
         g_scale=np.array(p["gravity_ff_scale"]),
         g_offset=np.array(p["gravity_ff_offset_nm"]),
         ripple=rip, h6=h6, h6_ratio=0.017,
         # the identified gear / position terms act at every speed on the real arm (weight 1 everywhere)
         gear=GearRipple([dict(e, weight=[1.0] * len(e["weight"])) for e in p.get("gear_ripple", [])]),
-        vel_noise=0.01, transport_s=0.0009, period_s=0.008)
+        vel_noise=0.01, transport_s=0.0009, period_s=0.008,
+        # v0.5: age of the position the host reads (MotorBridge active-report cache), J1..J6, measured 2026-12-15
+        feedback_age_s=np.array([7.25, 6.75, 6.5, 6.25, 6.0, 5.75]) / 1000.0)
 
 
 class MitArmSim:
@@ -97,6 +103,8 @@ class MitArmSim:
         h0 = int(round(hold_s / dt))
         ff = FeedForward(params, self.nom, use_vdes=use_vdes, command_lead_s=lead_s)
         lead_n = int(round(lead_s / dt))
+        age_n = np.round(np.asarray(self.T.get("feedback_age_s", np.zeros(6))) / dt).astype(int)
+        hist_q, hist_v = [], []                              # true q / v per physics step, for the stale feedback
 
         def ref(i):
             i = min(max(i, 0), n - 1)
@@ -118,9 +126,13 @@ class MitArmSim:
             i = k - h0                                       # trajectory sample index (negative = settling)
             q = d.qpos[self.idx].copy()
             v = d.qvel[self.idx].copy()
+            hist_q.append(q); hist_v.append(v)
             if k % n_per == 0:                               # host tick
-                q_meas = np.round(q / STEP) * STEP
-                v_meas = v + self.rng.normal(0, self.T["vel_noise"], 6)
+                old = [max(0, k - a) for a in age_n]         # the host sees each joint age_n steps late
+                q_seen = np.array([hist_q[o][j] for j, o in enumerate(old)])
+                v_seen = np.array([hist_v[o][j] for j, o in enumerate(old)])
+                q_meas = np.round(q_seen / STEP) * STEP
+                v_meas = v_seen + self.rng.normal(0, self.T["vel_noise"], 6)
                 moving = 0 <= i < n
                 qr, vr, ar = ref(i + lead_n)
                 kp, kd, vdes, tff, _ = ff.command(qr, vr, ar, q_meas, v_meas, moving=moving)
